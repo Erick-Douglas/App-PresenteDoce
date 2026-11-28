@@ -13,8 +13,6 @@ interface HomeScreenProps extends CatalogActions {
   categories: CatalogCategory[];
   onOpenMenu: () => void;
   isAdmin: boolean;
-  cartAdded: boolean;
-  onCartOpen: () => void;
   catalogNotice: ReactNode;
   presentation: StorePresentation;
   search: string;
@@ -29,8 +27,6 @@ export function HomeScreen({
   categories,
   onOpenMenu,
   isAdmin,
-  cartAdded,
-  onCartOpen,
   catalogNotice,
   presentation,
   search,
@@ -68,7 +64,7 @@ export function HomeScreen({
       className="min-h-screen bg-porcelain pb-32"
     >
       <section aria-labelledby="home-greeting" className="store-masthead">
-        <Header onOpenMenu={onOpenMenu} cartCount={actions.cart.reduce((sum, item) => sum + item.quantity, 0)} added={cartAdded} onCart={onCartOpen} />
+        <Header onOpenMenu={onOpenMenu} />
         <div className="page-width pb-4 pt-2 sm:pb-8 sm:pt-8">
           <h1 id="home-greeting" className="type-display text-on-strong">
             {isAdmin
@@ -136,7 +132,7 @@ export function HomeScreen({
             })}
           </div>
         </nav>
-        <section aria-label="Produtos" className="space-y-5">
+        <section aria-label="Produtos" className="catalog-sections">
           <p
             role="status"
             className={results.length ? "sr-only" : "py-6 text-sm text-muted"}
@@ -153,7 +149,11 @@ export function HomeScreen({
               groups,
               ([name, items]) =>
                 items.length > 0 && (
-                  <section key={name} aria-label={name} className="space-y-2">
+                  <section
+                    key={name}
+                    aria-label={name}
+                    className="catalog-category"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="type-section">{name}</h2>
                       <CategoryEditButton

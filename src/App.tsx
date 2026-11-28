@@ -41,7 +41,11 @@ import { CartItem, Product, View } from "./config/types";
 
 import { CartScreen } from "./pages/CartScreen";
 import { exposesView, sandboxMode } from "./features/platform/exposure";
-import { newCheckoutDraft, readDraft, storeDraft } from "./features/checkout/draft";
+import {
+  newCheckoutDraft,
+  readDraft,
+  storeDraft,
+} from "./features/checkout/draft";
 import { CategoriesScreen } from "./pages/CategoriesScreen";
 import { HomeScreen } from "./pages/HomeScreen";
 import { ProductDetailScreen } from "./pages/ProductDetailScreen";
@@ -123,12 +127,14 @@ function entryPath() {
 }
 
 function readRoute(productOpen = false): Route {
-  if (entryPath() === "/precificacao" && sandboxMode) return { view: "pricing" };
+  if (entryPath() === "/precificacao" && sandboxMode)
+    return { view: "pricing" };
   const [hash, id, extra] = window.location.hash.slice(1).split("/");
   const view = (hash || "welcome") as View;
   if (
     extra !== undefined ||
-    !views.includes(view) || !exposesView(view) ||
+    !views.includes(view) ||
+    !exposesView(view) ||
     (view === "product-details" && !productOpen)
   )
     return { view: "home" };
@@ -170,10 +176,25 @@ export default function App() {
   );
   const [loginOpen, setLoginOpen] = useState(
     () =>
+      new URLSearchParams(window.location.search).get("conta") ===
+        "confirmada" ||
       entryPath() === "/admin" ||
       (entryPath() === "/precificacao" && sandboxMode) ||
       !!recoveryCallback,
   );
+  const [authTitle, setAuthTitle] = useState("Login");
+  useEffect(() => {
+    const incoming = new URL(window.location.href);
+    if (incoming.searchParams.get("conta") === "confirmada") {
+      incoming.searchParams.delete("conta");
+      incoming.hash = "home";
+      window.history.replaceState(
+        window.history.state,
+        "",
+        incoming.pathname + incoming.search + incoming.hash,
+      );
+    }
+  }, []);
   const [notice, setNotice] = useState("");
   const [presentation, setPresentation] = useState(() =>
     store.slug === "presente-doce"
@@ -234,7 +255,9 @@ export default function App() {
   }, [currentView, managing, operations.reload]);
   const lockedScroll = useRef<number | null>(null);
   const returnScroll = useRef<number | null>(null);
-  const detailOrigin = useRef<{ scroll: number; focus: string | null } | null>(null);
+  const detailOrigin = useRef<{ scroll: number; focus: string | null } | null>(
+    null,
+  );
   const returnFocus = useRef<string | null>(null);
   const adminView = adminViews.some((view) => view === currentView);
   const recoveringAccess =
@@ -297,7 +320,11 @@ export default function App() {
     const frame = requestAnimationFrame(() => {
       window.scrollTo({ top: scroll, behavior: "instant" });
       if (returnFocus.current) {
-        document.querySelector<HTMLElement>("[data-card-id='" + CSS.escape(returnFocus.current) + "']")?.focus({ preventScroll: true });
+        document
+          .querySelector<HTMLElement>(
+            "[data-card-id='" + CSS.escape(returnFocus.current) + "']",
+          )
+          ?.focus({ preventScroll: true });
         returnFocus.current = null;
       }
     });
@@ -346,6 +373,7 @@ export default function App() {
   function handleLogin(next: CatalogSession) {
     acceptSession(next);
     closePanel();
+    if (currentView === "welcome") handleNavigate("home");
     setNotice("");
   }
 
@@ -359,6 +387,7 @@ export default function App() {
 
   const openLogin = () => {
     setNotice("");
+    setAuthTitle("Login");
     setLoginOpen(true);
   };
   const openProductEditor = managing
@@ -428,7 +457,10 @@ export default function App() {
     (product: Product, newConfiguration = false) => {
       detailOrigin.current = {
         scroll: window.scrollY,
-        focus: document.activeElement instanceof HTMLElement ? document.activeElement.getAttribute("data-card-id") : null,
+        focus:
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement.getAttribute("data-card-id")
+            : null,
       };
       setPreviousView(currentView);
       setSelectedProduct(product);
@@ -633,7 +665,7 @@ export default function App() {
         <div
           className={
             "app-theme " +
-            (session
+            (session?.admin === true
               ? preview
                 ? "preview-management "
                 : "with-management "
@@ -641,7 +673,7 @@ export default function App() {
             "relative min-h-screen overflow-x-clip bg-porcelain font-sans text-base font-normal text-on-surface"
           }
         >
-          {session && (
+          {session?.admin === true && (
             <ManagementNav
               current={currentView}
               onNavigate={handleNavigate}
@@ -714,18 +746,24 @@ export default function App() {
             <main className="min-h-screen flex flex-col">
               <>
                 {currentView === "welcome" && (
-                  <WelcomeScreen key="welcome" onNavigate={handleNavigate} onLogin={openLogin} />
+                  <WelcomeScreen
+                    key="welcome"
+                    onNavigate={handleNavigate}
+                    onLogin={openLogin}
+                  />
                 )}
 
                 {currentView === "home" && (
                   <HomeScreen
                     key="home"
-                    products={managing && adminCatalog.data ? adminCatalog.data.rows.map(toProduct) : products}
+                    products={
+                      managing && adminCatalog.data
+                        ? adminCatalog.data.rows.map(toProduct)
+                        : products
+                    }
                     categories={categories}
                     cart={cart}
                     isAdmin={managing}
-                    cartAdded={showSuccessToast}
-                    onCartOpen={() => handleNavigate("cart")}
                     catalogNotice={catalogNotice}
                     presentation={presentation}
                     search={homeSearch}
@@ -792,6 +830,7 @@ export default function App() {
                 {currentView === "cart" && (
                   <CartScreen
                     key="cart"
+                    onOpenMenu={commonProps.onOpenMenu}
                     draft={checkoutDraft}
                     setDraft={setCheckoutDraft}
                     cart={cart}
@@ -799,7 +838,11 @@ export default function App() {
                     onAccount={acceptSession}
                     onNewOrder={() => {
                       clearCart();
-                      setCheckoutDraft({ ...newCheckoutDraft(), name: checkoutDraft.name, phone: checkoutDraft.phone });
+                      setCheckoutDraft({
+                        ...newCheckoutDraft(),
+                        name: checkoutDraft.name,
+                        phone: checkoutDraft.phone,
+                      });
                       handleNavigate("home");
                     }}
                     onUpdateQuantity={updateQuantity}
@@ -829,6 +872,7 @@ export default function App() {
                 {currentView === "categories-list" && (
                   <CategoriesScreen
                     key="categories"
+                    onOpenMenu={commonProps.onOpenMenu}
                     categories={categories}
                     overview={
                       managing && !adminCatalog.error
@@ -980,12 +1024,31 @@ export default function App() {
               !restoringSession &&
               (!session || recoveringAccess) && (
                 <StoreDialog
-                  title="Login"
+                  title={authTitle}
                   variant="login"
+                  onMenu={() => {
+                    closePanel();
+                    setIsMenuOpen(true);
+                  }}
                   onClose={closePanel}
                 >
                   <Suspense fallback={<p role="status">A carregar…</p>}>
                     <AccountForm
+                      onTitleChange={setAuthTitle}
+                      onRegisteredProfile={(profile) =>
+                        setCheckoutDraft((current) => ({
+                          ...current,
+                          name: profile.name,
+                          phone: profile.phone,
+                          email: profile.email,
+                          birthDate: profile.birthDate,
+                          street: profile.street,
+                          door: profile.door,
+                          postalCode: profile.postalCode,
+                          city: profile.city,
+                          complement: profile.complement,
+                        }))
+                      }
                       initialRecovery={
                         entryPath() === "/admin" &&
                         new URLSearchParams(window.location.search).get(

@@ -1,17 +1,19 @@
 import { useStore } from "../features/platform/StoreProvider";
 import { imageUrl } from "../features/products/catalogApi";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { ArrowLeft, X } from "lucide-react";
+import { ArrowLeft, Menu, X } from "lucide-react";
 
 export function StoreDialog({
   title,
   variant,
   onClose,
+  onMenu,
   children,
 }: {
   title: string;
   variant?: "login";
   onClose: () => void;
+  onMenu?: () => void;
   children: ReactNode;
 }) {
   const { store } = useStore();
@@ -52,11 +54,29 @@ export function StoreDialog({
           aria-label="Fechar"
           className="store-icon-action"
         >
-          {variant === "login" ? <ArrowLeft size={24} aria-hidden="true" /> : <X size={20} aria-hidden="true" />}
+          {variant === "login" ? (
+            <ArrowLeft size={24} aria-hidden="true" />
+          ) : (
+            <X size={20} aria-hidden="true" />
+          )}
         </button>
+        {variant === "login" && onMenu && (
+          <button
+            type="button"
+            className="store-icon-action"
+            aria-label="Abrir menu"
+            onClick={onMenu}
+          >
+            <Menu size={24} strokeWidth={1.5} />
+          </button>
+        )}
       </div>
-      {variant === "login" && <div className="login-brand"><img src={imageUrl(store.logo_url)} alt={store.name} width={220} /></div>}
-      {variant === "login" && <h2 className="login-page-title">Login</h2>}
+      {variant === "login" && (
+        <div className="login-brand">
+          <img src={imageUrl(store.logo_url)} alt={store.name} width={220} />
+        </div>
+      )}
+      {variant === "login" && <h2 className="login-page-title">{title}</h2>}
       <div className="store-dialog-body px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-7">
         {children}
       </div>

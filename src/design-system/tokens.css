@@ -27,6 +27,8 @@
     --pd-color-favorite: #e6384b;
     --pd-control-photo-glass: #ffffff12;
     --pd-control-photo-border: #ffffff40;
+    --pd-section-gap: 16px;
+    --pd-page-title-size: 20px;
     --pd-font-body: "Lato", system-ui, sans-serif;
     --pd-font-display: "Great Vibes", "Palatino Linotype", Georgia, serif;
     --pd-weight-regular: 400;
@@ -69,7 +71,7 @@
     --pd-card-radius: 0.875rem;
     --pd-field-radius: 0.625rem;
     --pd-control-height: 2.75rem;
-    --pd-catalog-gap: clamp(0.625rem, 2vw, 1.125rem);
+    --pd-catalog-gap: 8px;
     --pd-search-glass: 14%;
     --pd-panel-glass: 78%;
     --pd-panel-padding: clamp(0.875rem, 3vw, 1.25rem);

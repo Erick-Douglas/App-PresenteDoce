@@ -19,6 +19,7 @@ import {
 import { validateProductImage } from "../products/productImage";
 const Context = createContext<{
   user: AccountProfile | null;
+  authenticated: boolean;
   openAccount: () => void;
 } | null>(null);
 export function AvatarButton() {
@@ -29,7 +30,10 @@ export function AvatarButton() {
     <button
       type="button"
       className="account-avatar"
-      aria-label={account?.user ? "O meu perfil" : "Perfil e aparência"}
+      aria-label={
+        account?.authenticated ? "Conta autenticada" : "Entrar na conta"
+      }
+      disabled={account?.authenticated}
       onClick={account?.openAccount}
     >
       {src && src !== broken ? (
@@ -253,7 +257,15 @@ export function AccountProvider({
   }, [token, attempt]);
   const user = token && loaded?.token === token ? loaded.user : null;
   return (
-    <Context.Provider value={{ user, openAccount: () => onOpenChange(true) }}>
+    <Context.Provider
+      value={{
+        user,
+        authenticated: !!token,
+        openAccount: () => {
+          if (!token) onLogin();
+        },
+      }}
+    >
       {children}
       {open && (
         <StoreDialog

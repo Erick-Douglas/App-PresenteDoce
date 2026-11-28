@@ -1,10 +1,11 @@
-import { Menu } from "lucide-react";
+import { PageHeader } from "../components/PageHeader";
 import { ProductCard, ProductCardImage } from "../components/ProductCard";
 import { ReferenceStep } from "../components/ReferenceStep";
 import type { OrderReferences } from "../config/types";
 import { ProductChoices } from "../components/ProductChoices";
 import {
   optionsExtra,
+  legacyGroups,
   selectionProblem,
   type Selections,
 } from "../features/products/options";
@@ -37,7 +38,7 @@ interface ProductDetailScreenProps {
     product: Product,
     options: {
       references?: OrderReferences;
-    sauce?: string;
+      sauce?: string;
       observations?: string;
       quantity?: number;
       massa?: string;
@@ -58,7 +59,7 @@ interface ProductDetailScreenProps {
     product: Product,
     options: {
       references?: OrderReferences;
-    sauce?: string;
+      sauce?: string;
       observations?: string;
       quantity?: number;
       massa?: string;
@@ -222,12 +223,42 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
 }) => {
   const { settings, stock } = useStore();
   const hasGeneric = product.optionGroups !== undefined;
-  const groups = product.optionGroups ?? [];
+  const groups = useMemo(
+    () =>
+      product.optionGroups ??
+      legacyGroups(
+        {
+          ...product,
+          orderMode: productOrderMode(product),
+          variants: product.variants?.length
+            ? product.variants
+            : productOrderMode(product) === "cake"
+              ? THEMED_CAKE_SIZES
+              : product.variants,
+        },
+        settings,
+      ),
+    [product, settings],
+  );
   const hasSteps = groups.length > 0 || Boolean(product.referenceStep);
+  const legacyChoices = !hasGeneric && groups.length > 0;
+  const labelsFor = (key: string, values: Selections) => {
+    const group = groups.find((g) => g.legacyKey === key);
+    return group
+      ? (values[group.id] ?? [])
+          .map((id) => group.options.find((o) => o.id === id)?.label)
+          .filter((v): v is string => !!v)
+      : [];
+  };
   const [referenceBusy, setReferenceBusy] = useState(false);
-  const [references, setReferences] = useState<OrderReferences>(() => editingItem?.references ?? {
-    draft: crypto.randomUUID(), text: "", photos: [],
-  });
+  const [references, setReferences] = useState<OrderReferences>(
+    () =>
+      editingItem?.references ?? {
+        draft: crypto.randomUUID(),
+        text: "",
+        photos: [],
+      },
+  );
   const cleanSelections = (value: Selections): Selections =>
     Object.fromEntries(
       groups.map((g) => [
@@ -235,9 +266,42 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
         (value[g.id] ?? []).filter((id) => g.options.some((o) => o.id === id)),
       ]),
     );
+  const legacySelections = (item: CartItem | null | undefined): Selections =>
+    Object.fromEntries(
+      groups.map((g) => [
+        g.id,
+        g.options
+          .filter((o) =>
+            (g.legacyKey === "variant"
+              ? [item?.variant || item?.tamanho]
+              : g.legacyKey === "massa"
+                ? [item?.massa]
+                : g.legacyKey === "recheios"
+                  ? [item?.recheio1, item?.recheio2]
+                  : (item?.selectedFlavors ?? [])
+            ).includes(o.label),
+          )
+          .map((o) => o.id),
+      ]),
+    );
   const [selections, setSelections] = useState<Selections>(() =>
-    cleanSelections(editingItem?.selections ?? {}),
+    hasGeneric
+      ? cleanSelections(editingItem?.selections ?? {})
+      : legacySelections(editingItem),
   );
+  function changeSelections(next: Selections) {
+    setSelections(next);
+    if (legacyChoices) {
+      const v = labelsFor("variant", next)[0] || "";
+      setVariant(v);
+      setTamanho(v);
+      setMassa(labelsFor("massa", next)[0] || "");
+      const fillings = labelsFor("recheios", next);
+      setRecheio1(fillings[0] || "");
+      setRecheio2(fillings[1] || "");
+      setSelectedFlavors(labelsFor("flavors", next));
+    }
+  }
   const optionsError = selectionProblem(groups, selections);
   const preorderOnly = settings.preorder_only !== false;
   const MASSAS_BT = cakeOptions(settings.cake_masses).map((v) => ({
@@ -279,7 +343,11 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       setTema(editingItem.tema || "");
       setVariant(editingItem.variant || "");
       setSelectedFlavors(editingItem.selectedFlavors || []);
-      setSelections(cleanSelections(editingItem.selections ?? {}));
+      setSelections(
+        hasGeneric
+          ? cleanSelections(editingItem.selections ?? {})
+          : legacySelections(editingItem),
+      );
     } else {
       setQuantity(1);
       setObservations("");
@@ -382,9 +450,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     product.variants?.find((v) => v.label === variant)?.maxFlavors ??
     product.flavors?.length ??
     0;
-  const canAdd = product.published !== false &&
+  const canAdd =
+    product.published !== false &&
     (preorderOnly || saleMode !== "ready" || quantity <= available) &&
-    (!hasGeneric || !optionsError) &&
+    (!(hasGeneric || legacyChoices) || !optionsError) &&
     (hasGeneric || !hasBoxOptions || selectedFlavors.length <= flavorLimit) &&
     (!isConfiguravel ||
       (hasBoxOptions
@@ -393,7 +462,11 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           massa !== "" &&
           recheio1 !== ""));
 
-  const attachment = product.referenceStep && (references.text.trim() || references.photos.length) ? references : undefined;
+  const attachment =
+    product.referenceStep &&
+    (references.text.trim() || references.photos.length)
+      ? references
+      : undefined;
   const handleAdd = () => {
     if (!canAdd || referenceBusy) return;
     if (hasGeneric) {
@@ -478,294 +551,332 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       className="mvp-product-detail bg-subtle"
     >
       <div className="detail-sticky">
-      <div className="product-detail-toolbar mvp-detail-toolbar">
-        <button
-          type="button"
-          aria-label="Voltar"
-          onClick={onBack}
-          className="product-detail-action pointer-events-auto"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-        </button>
-        <span className="type-item">Detalhes</span>
-        <button type="button" className="product-detail-action" aria-label="Abrir menu" onClick={onOpenMenu}><Menu size={19} /></button>
-      </div>
-      <ProductCard variant="detail">
-        <div className="detail-card-media">
-          <ProductCardImage src={hero} alt={product.name} lazy={false} transition="product-feature" />
-          {onEditProduct && <span className="product-publication" data-published={product.published !== false}>{product.published === false ? "Rascunho" : "Publicado"}</span>}
-          <div className="detail-favorite">
-        <button
-          type="button"
-          aria-label="Favorito"
-          aria-pressed={isFav}
-          data-active={isFav}
-          onClick={(e) => {
-            onToggleFavorite(product.id, e);
-            setFavoriteNotice(
-              isFav ? "Removido dos favoritos" : "Guardado nos favoritos",
-            );
-          }}
-          className="product-detail-action product-favorite-action pointer-events-auto"
-        >
-          <Heart
-            size={16}
-            className={isFav ? "fill-current" : ""}
-            aria-hidden="true"
-          />
-        </button>
-          </div>
-        </div>
-        <div className="detail-card-copy">
-          <div className="flex justify-between items-start gap-2">
-            <h1 className="type-module text-on-surface">{product.name}</h1>
-            <ProductEditButton product={product} onEdit={onEditProduct} />
-          </div>
-          <p className="text-sm text-muted">{product.category}</p>
-              {/* Preço total — bem visível */}
-              <div className="flex items-baseline gap-2">
-                {isConfiguravel &&
-                ((hasBoxOptions && !variant) ||
-                  (!hasBoxOptions && !tamanho)) ? (
-                  <span className="text-sm text-muted">
-                    Selecione uma opção para ver o preço
-                  </span>
-                ) : (
-                  <>
-                    <span className="type-page text-primary tabular-nums">
-                      {formatEuros(calculatedPrice)}
-                    </span>
-                    {quantity > 1 && (
-                      <span className="text-xs text-muted">{quantity}x</span>
-                    )}
-                    {isConfiguravel &&
-                      ((hasBoxOptions && variant) ||
-                        (!hasBoxOptions && tamanho)) && (
-                        <span className="text-xs text-muted">estimado</span>
-                      )}
-                  </>
-                )}
-              </div>
+        <PageHeader title="Detalhes" onBack={onBack} onMenu={onOpenMenu} />
+        <ProductCard variant="detail">
+          <div className="detail-card-media">
+            <ProductCardImage
+              src={hero}
+              alt={product.name}
+              lazy={false}
+              transition="product-feature"
+            />
+            {onEditProduct && (
+              <span
+                className="product-publication"
+                data-published={product.published !== false}
+              >
+                {product.published === false ? "Rascunho" : "Publicado"}
+              </span>
+            )}
+            <div className="detail-favorite">
+              <button
+                type="button"
+                aria-label="Favorito"
+                aria-pressed={isFav}
+                data-active={isFav}
+                onClick={(e) => {
+                  onToggleFavorite(product.id, e);
+                  setFavoriteNotice(
+                    isFav ? "Removido dos favoritos" : "Guardado nos favoritos",
+                  );
+                }}
+                className="product-detail-action product-favorite-action pointer-events-auto"
+              >
+                <Heart
+                  size={16}
+                  className={isFav ? "fill-current" : ""}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
-
-      </ProductCard>
+          </div>
+          <div className="detail-card-copy">
+            <div className="flex justify-between items-start gap-2">
+              <h1 className="type-module text-on-surface">{product.name}</h1>
+              <ProductEditButton product={product} onEdit={onEditProduct} />
+            </div>
+            <p className="text-sm text-muted">{product.category}</p>
+            {/* Preço total — bem visível */}
+            <div className="flex items-baseline gap-2">
+              {isConfiguravel &&
+              ((hasBoxOptions && !variant) || (!hasBoxOptions && !tamanho)) ? (
+                <span className="text-sm text-muted">
+                  Selecione uma opção para ver o preço
+                </span>
+              ) : (
+                <>
+                  <span className="type-page text-primary tabular-nums">
+                    {formatEuros(calculatedPrice)}
+                  </span>
+                  {quantity > 1 && (
+                    <span className="text-xs text-muted">{quantity}x</span>
+                  )}
+                  {isConfiguravel &&
+                    ((hasBoxOptions && variant) ||
+                      (!hasBoxOptions && tamanho)) && (
+                      <span className="text-xs text-muted">estimado</span>
+                    )}
+                </>
+              )}
+            </div>
+          </div>
+        </ProductCard>
       </div>
       <div className="detail-content">
-        {favoriteNotice && <p role="status" className="sr-only">{favoriteNotice}</p>}
+        {favoriteNotice && (
+          <p role="status" className="sr-only">
+            {favoriteNotice}
+          </p>
+        )}
         <section className="detail-description">
           <h2 className="type-section">Descrição</h2>
           <p>{product.description}</p>
         </section>
-            {editingItem && onStartAnother && (
-              <div className="product-cart-context">
-                <p>Está a editar um item do carrinho.</p>
-                <button
-                  type="button"
-                  className="ui-secondary"
-                  onClick={onStartAnother}
-                >
-                  <Plus size={16} />
-                  Adicionar outro com novas escolhas
-                </button>
-              </div>
-            )}
+        {editingItem && onStartAnother && (
+          <div className="product-cart-context">
+            <p>Está a editar um item do carrinho.</p>
+            <button
+              type="button"
+              className="ui-secondary"
+              onClick={onStartAnother}
+            >
+              <Plus size={16} />
+              Adicionar outro com novas escolhas
+            </button>
+          </div>
+        )}
 
-            {hasSteps && (
-              <ProductChoices groups={groups} selections={selections} onChange={setSelections}
-                referenceStep={product.referenceStep ? <ReferenceStep value={references} onChange={setReferences} onBusy={setReferenceBusy} /> : undefined}
-                referenceSummary={product.referenceStep ? references.text || (references.photos.length ? references.photos.length + " foto(s) de referência" : "") : undefined}
-                canConfirm={canAdd && !referenceBusy} onConfirm={handleAdd} busy={referenceBusy} />
-            )}
-            {/* ── BRIGADEIROS / SALGADOS ── */}
-            {isConfiguravel && hasBoxOptions && (
-              <div className="divide-y divide-black/[0.06]">
-                {/* Tamanho da Caixa / Quantidade */}
-                <Section
-                  title={
-                    orderMode === "salgados"
-                      ? "Selecione a quantidade"
-                      : "Selecione o tamanho da caixa"
-                  }
-                  done={!!variant}
-                >
-                  {product.variants?.map((v) => (
-                    <RadioRow
-                      key={v.label}
-                      label={v.label}
-                      priceLabel={formatEuros(v.price)}
-                      selected={variant === v.label}
+        {hasSteps && (
+          <ProductChoices
+            groups={groups}
+            selections={selections}
+            onChange={changeSelections}
+            referenceStep={
+              product.referenceStep ? (
+                <ReferenceStep
+                  value={references}
+                  onChange={setReferences}
+                  onBusy={setReferenceBusy}
+                />
+              ) : undefined
+            }
+            referenceSummary={
+              product.referenceStep
+                ? references.text ||
+                  (references.photos.length
+                    ? references.photos.length + " foto(s) de referência"
+                    : "")
+                : undefined
+            }
+            canConfirm={canAdd && !referenceBusy}
+            onConfirm={handleAdd}
+            busy={referenceBusy}
+          />
+        )}
+        {(hasGeneric || legacyChoices) && (
+          <section className="detail-observations">
+            <label className="module-field">
+              Observações
+              <textarea
+                className="ui-field"
+                rows={2}
+                maxLength={300}
+                value={observations}
+                onChange={(e) => setObservations(e.target.value)}
+                placeholder="Algo especial que devemos saber?"
+              />
+            </label>
+          </section>
+        )}
+        {/* ── BRIGADEIROS / SALGADOS ── */}
+        {!legacyChoices && isConfiguravel && hasBoxOptions && (
+          <div className="divide-y divide-black/[0.06]">
+            {/* Tamanho da Caixa / Quantidade */}
+            <Section
+              title={
+                orderMode === "salgados"
+                  ? "Selecione a quantidade"
+                  : "Selecione o tamanho da caixa"
+              }
+              done={!!variant}
+            >
+              {product.variants?.map((v) => (
+                <RadioRow
+                  key={v.label}
+                  label={v.label}
+                  priceLabel={formatEuros(v.price)}
+                  selected={variant === v.label}
+                  onClick={() => {
+                    setVariant(v.label);
+                    setSelectedFlavors((current) =>
+                      current.slice(
+                        0,
+                        v.maxFlavors ?? product.flavors?.length ?? 0,
+                      ),
+                    );
+                  }}
+                />
+              ))}
+            </Section>
+
+            {/* Sabores / Opções */}
+            {product.flavors && product.flavors.length > 0 && (
+              <Section
+                title={
+                  orderMode === "salgados"
+                    ? "Escolha as opções"
+                    : "Escolha os sabores"
+                }
+                optional
+                hint={
+                  variant
+                    ? "Escolha até " +
+                      flavorLimit +
+                      " opções. Detalhe as quantidades nas observações."
+                    : "Escolha primeiro o tamanho da caixa."
+                }
+              >
+                {product.flavors.map((f) => {
+                  const sel = selectedFlavors.includes(f);
+                  return (
+                    <CheckRow
+                      key={f}
+                      label={f}
+                      selected={sel}
                       onClick={() => {
-                        setVariant(v.label);
-                        setSelectedFlavors((current) =>
-                          current.slice(
-                            0,
-                            v.maxFlavors ?? product.flavors?.length ?? 0,
-                          ),
-                        );
+                        if (sel) {
+                          setSelectedFlavors(
+                            selectedFlavors.filter((x) => x !== f),
+                          );
+                        } else {
+                          if (selectedFlavors.length >= flavorLimit) return;
+                          if (f === "Tudo misturado") {
+                            setSelectedFlavors(["Tudo misturado"]);
+                          } else {
+                            setSelectedFlavors([
+                              ...selectedFlavors.filter(
+                                (x) => x !== "Tudo misturado",
+                              ),
+                              f,
+                            ]);
+                          }
+                        }
                       }}
                     />
-                  ))}
-                </Section>
-
-                {/* Sabores / Opções */}
-                {product.flavors && product.flavors.length > 0 && (
-                  <Section
-                    title={
-                      orderMode === "salgados"
-                        ? "Escolha as opções"
-                        : "Escolha os sabores"
-                    }
-                    optional
-                    hint={
-                      variant
-                        ? "Escolha até " +
-                          flavorLimit +
-                          " opções. Detalhe as quantidades nas observações."
-                        : "Escolha primeiro o tamanho da caixa."
-                    }
-                  >
-                    {product.flavors.map((f) => {
-                      const sel = selectedFlavors.includes(f);
-                      return (
-                        <CheckRow
-                          key={f}
-                          label={f}
-                          selected={sel}
-                          onClick={() => {
-                            if (sel) {
-                              setSelectedFlavors(
-                                selectedFlavors.filter((x) => x !== f),
-                              );
-                            } else {
-                              if (selectedFlavors.length >= flavorLimit) return;
-                              if (f === "Tudo misturado") {
-                                setSelectedFlavors(["Tudo misturado"]);
-                              } else {
-                                setSelectedFlavors([
-                                  ...selectedFlavors.filter(
-                                    (x) => x !== "Tudo misturado",
-                                  ),
-                                  f,
-                                ]);
-                              }
-                            }
-                          }}
-                        />
-                      );
-                    })}
-                  </Section>
-                )}
-
-                {/* Observações */}
-                <Section
-                  title="Observações"
-                  optional
-                  hint="Ex: Quero 10 de Ninho e 15 de Brigadeiro"
-                >
-                  <textarea
-                    value={observations}
-                    maxLength={300}
-                    onChange={(e) => setObservations(e.target.value)}
-                    placeholder="Especifique quantidades ou outros detalhes aqui..."
-                    className="w-full h-24 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-                  />
-                </Section>
-              </div>
-            )}
-
-            {/* ── BOLOS TEMÁTICOS ── */}
-            {isConfiguravel && !hasBoxOptions && (
-              <div className="divide-y divide-black/[0.06]">
-                {/* Tamanho */}
-                <Section title="Selecione o tamanho" done={!!tamanho}>
-                  {tamanhos.map((t) => (
-                    <RadioRow
-                      key={t.label}
-                      label={t.label}
-                      priceLabel={formatEuros(t.price)}
-                      selected={tamanho === t.label}
-                      onClick={() => setTamanho(t.label)}
-                    />
-                  ))}
-                </Section>
-
-                {/* Massa */}
-                <Section title="Selecione a massa" done={!!massa}>
-                  {MASSAS_BT.map((m) => (
-                    <RadioRow
-                      key={m.label}
-                      label={m.label}
-                      priceLabel={m.extra > 0 ? fmtExtra(m.extra) : undefined}
-                      selected={massa === m.label}
-                      onClick={() => setMassa(m.label)}
-                    />
-                  ))}
-                </Section>
-
-                {/* Recheio */}
-                <Section
-                  title="Escolha o recheio"
-                  done={!!recheio1}
-                  hint="Até 2 opções. Clique 2x no mesmo para usar só ele."
-                >
-                  {RECHEIOS_BT.map((r) => {
-                    const sel = recheio1 === r.label || recheio2 === r.label;
-                    const isDouble =
-                      recheio1 === r.label && recheio2 === r.label;
-                    return (
-                      <CheckRow
-                        key={r.label}
-                        label={isDouble ? `${r.label} (somente este)` : r.label}
-                        priceLabel={r.extra > 0 ? fmtExtra(r.extra) : undefined}
-                        selected={sel}
-                        onClick={() => handleRecheioSelect(r.label)}
-                      />
-                    );
-                  })}
-                </Section>
-
-                {/* Tema */}
-
-                {/* Observações */}
-                <Section title="Observações" optional>
-                  <textarea
-                    value={observations}
-                    maxLength={300}
-                    onChange={(e) => setObservations(e.target.value)}
-                    placeholder="Alguma informação adicional?"
-                    className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-                  />
-                </Section>
-              </div>
-            )}
-
-            {/* ── BOLOS CASEIROS (simples) ── */}
-            {!hasGeneric && isSimples && (
-              <div className="divide-y divide-black/[0.06]">
-                <Section title="Observações" optional>
-                  <textarea
-                    value={observations}
-                    maxLength={300}
-                    onChange={(e) => setObservations(e.target.value)}
-                    placeholder="Algo especial que devemos saber?"
-                    className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-                  />
-                </Section>
-              </div>
-            )}
-
-            {/* ── GENÉRICO (Doces, Salgados, Kit Festa) ── */}
-            {!hasGeneric && !isSimples && !isConfiguravel && (
-              <Section title="Observações" optional>
-                <textarea
-                  value={observations}
-                  maxLength={300}
-                  onChange={(e) => setObservations(e.target.value)}
-                  placeholder="Alguma preferência ou pedido especial?"
-                  className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-                />
+                  );
+                })}
               </Section>
             )}
+
+            {/* Observações */}
+            <Section
+              title="Observações"
+              optional
+              hint="Ex: Quero 10 de Ninho e 15 de Brigadeiro"
+            >
+              <textarea
+                value={observations}
+                maxLength={300}
+                onChange={(e) => setObservations(e.target.value)}
+                placeholder="Especifique quantidades ou outros detalhes aqui..."
+                className="w-full h-24 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
+              />
+            </Section>
+          </div>
+        )}
+
+        {/* ── BOLOS TEMÁTICOS ── */}
+        {!legacyChoices && isConfiguravel && !hasBoxOptions && (
+          <div className="divide-y divide-black/[0.06]">
+            {/* Tamanho */}
+            <Section title="Selecione o tamanho" done={!!tamanho}>
+              {tamanhos.map((t) => (
+                <RadioRow
+                  key={t.label}
+                  label={t.label}
+                  priceLabel={formatEuros(t.price)}
+                  selected={tamanho === t.label}
+                  onClick={() => setTamanho(t.label)}
+                />
+              ))}
+            </Section>
+
+            {/* Massa */}
+            <Section title="Selecione a massa" done={!!massa}>
+              {MASSAS_BT.map((m) => (
+                <RadioRow
+                  key={m.label}
+                  label={m.label}
+                  priceLabel={m.extra > 0 ? fmtExtra(m.extra) : undefined}
+                  selected={massa === m.label}
+                  onClick={() => setMassa(m.label)}
+                />
+              ))}
+            </Section>
+
+            {/* Recheio */}
+            <Section
+              title="Escolha o recheio"
+              done={!!recheio1}
+              hint="Até 2 opções. Clique 2x no mesmo para usar só ele."
+            >
+              {RECHEIOS_BT.map((r) => {
+                const sel = recheio1 === r.label || recheio2 === r.label;
+                const isDouble = recheio1 === r.label && recheio2 === r.label;
+                return (
+                  <CheckRow
+                    key={r.label}
+                    label={isDouble ? `${r.label} (somente este)` : r.label}
+                    priceLabel={r.extra > 0 ? fmtExtra(r.extra) : undefined}
+                    selected={sel}
+                    onClick={() => handleRecheioSelect(r.label)}
+                  />
+                );
+              })}
+            </Section>
+
+            {/* Tema */}
+
+            {/* Observações */}
+            <Section title="Observações" optional>
+              <textarea
+                value={observations}
+                maxLength={300}
+                onChange={(e) => setObservations(e.target.value)}
+                placeholder="Alguma informação adicional?"
+                className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
+              />
+            </Section>
+          </div>
+        )}
+
+        {/* ── BOLOS CASEIROS (simples) ── */}
+        {!hasGeneric && isSimples && (
+          <div className="divide-y divide-black/[0.06]">
+            <Section title="Observações" optional>
+              <textarea
+                value={observations}
+                maxLength={300}
+                onChange={(e) => setObservations(e.target.value)}
+                placeholder="Algo especial que devemos saber?"
+                className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
+              />
+            </Section>
+          </div>
+        )}
+
+        {/* ── GENÉRICO (Doces, Salgados, Kit Festa) ── */}
+        {!hasGeneric && !isSimples && !isConfiguravel && (
+          <Section title="Observações" optional>
+            <textarea
+              value={observations}
+              maxLength={300}
+              onChange={(e) => setObservations(e.target.value)}
+              placeholder="Alguma preferência ou pedido especial?"
+              className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
+            />
+          </Section>
+        )}
       </div>
 
       {/* ── Barra de ação fixa ── */}
@@ -794,26 +905,30 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
             </button>
           </div>
 
-          {!hasSteps && <button
-            type="button"
-            onClick={handleAdd}
-            disabled={!canAdd}
-            className="ui-primary flex min-w-40 flex-1 items-center justify-between gap-2 text-left"
-          >
-            <div className="flex items-center gap-2">
-              <ShoppingCart
-                size={15}
-                className="hidden shrink-0 sm:block"
-                aria-hidden="true"
-              />
-              <span>{editingItem ? "Atualizar no carrinho" : "Adicionar"}</span>
-            </div>
-            {calculatedPrice > 0 && (
-              <span className="whitespace-nowrap tabular-nums">
-                {formatEuros(calculatedPrice)}
-              </span>
-            )}
-          </button>}
+          {!hasSteps && (
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={!canAdd}
+              className="ui-primary flex min-w-40 flex-1 items-center justify-between gap-2 text-left"
+            >
+              <div className="flex items-center gap-2">
+                <ShoppingCart
+                  size={15}
+                  className="hidden shrink-0 sm:block"
+                  aria-hidden="true"
+                />
+                <span>
+                  {editingItem ? "Atualizar no carrinho" : "Adicionar"}
+                </span>
+              </div>
+              {calculatedPrice > 0 && (
+                <span className="whitespace-nowrap tabular-nums">
+                  {formatEuros(calculatedPrice)}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </motion.div>

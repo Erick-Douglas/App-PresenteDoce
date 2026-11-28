@@ -104,3 +104,8 @@ Claro/Escuro/Sistema são escolhas persistidas no aparelho; Sistema acompanha a 
 ## 8. Critério da próxima revisão
 
 O aceite do lançamento cobre as Telas 01–05, as variantes públicas e Live Mode, o formulário de checkout e os estados de acesso e falha que as acompanham. Usar frame aprovado, requisito SRS e teste de aceite. Os demais módulos conservam o mesmo padrão visual em sandbox e têm validação por lote próprio. [SRS](SRS.md)
+
+
+### Refinamento solicitado por Erick · 28/11/2026
+
+[Critérios e validação desta rodada](PD-2811-REFINAMENTO.md). O pedido atual substitui a sacola no topo/barra extensa por um único ícone inferior direito, iguala visitante e Live Mode em 16/8 px e reduz o topo da ficha. Cabeçalho comum: voltar, título central, menu. Login segue o PNG e o avatar abre diretamente o acesso; depois de autenticado fica inativo. Google/Apple permanecem indisponíveis por decisão de Erick. Em 28/11 ele confirmou que não há SMTP e pediu preparar a conexão para a próxima etapa: cadastro de cliente com campos pronto e ensaiado em fixture, sem ativação pública de envio. Agenda/Financeiro/Clientes permanecem restritos pelo recorte MVP; os quatro atalhos têm estados de disponibilidade explícitos. Sem nova migração ou alteração dos dados reais nesta rodada. Publicação e aceite são registrados separadamente no Daily Log.

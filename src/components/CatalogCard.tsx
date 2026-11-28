@@ -55,7 +55,11 @@ export function CatalogCard({
           data-card-id={product.id}
           onClick={(event) => {
             const image = event.currentTarget.querySelector("img");
-            if (!image || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            if (
+              !image ||
+              !document.startViewTransition ||
+              matchMedia("(prefers-reduced-motion: reduce)").matches
+            ) {
               onOpen(product);
               return;
             }
@@ -65,13 +69,22 @@ export function CatalogCard({
               // Flush the route before the browser reads the after snapshot.
               openProductImmediately(() => onOpen(product));
             });
-            void transition.finished.catch(() => { image.style.viewTransitionName = ""; });
+            void transition.finished.catch(() => {
+              image.style.viewTransitionName = "";
+            });
           }}
           className="block w-full break-words text-left hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           <span className="block aspect-[4/3] relative w-full overflow-hidden bg-muted-fill">
             <ProductCardImage src={product.image} />
-            {onEdit && <span className="product-publication" data-published={product.published !== false}>{product.published === false ? "Rascunho" : "Publicado"}</span>}
+            {onEdit && (
+              <span
+                className="product-publication"
+                data-published={product.published !== false}
+              >
+                {product.published === false ? "Rascunho" : "Publicado"}
+              </span>
+            )}
           </span>
           <span className="block px-2 pt-2 sm:px-4">{product.name}</span>
         </button>
@@ -93,11 +106,6 @@ export function CatalogCard({
       </div>
       <div className="flex min-h-13 items-center justify-between gap-1 px-2 sm:px-4">
         <span className="type-price leading-tight text-on-surface">
-          {product.configuravel && (
-            <span className="block text-xs font-normal text-muted">
-              A partir de
-            </span>
-          )}
           <span className="whitespace-nowrap text-base">
             {currencySymbol}
             {formatCatalogPrice(product.price)}

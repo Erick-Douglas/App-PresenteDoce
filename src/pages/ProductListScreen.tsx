@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Menu } from "lucide-react";
+import { PageHeader } from "../components/PageHeader";
 import { CatalogGrid } from "../components/CatalogGrid";
 import { CategoryEditButton } from "../components/CategoryEditButton";
-import type { CartItem, CatalogCategory, Product } from "../config/types";
+import type { CartItem, CatalogCategory, Product, View } from "../config/types";
 
 interface ProductListScreenProps {
   products: Product[];
@@ -16,6 +16,7 @@ interface ProductListScreenProps {
   onEditCategory?: (id: string) => void;
   onToggleCartItem: (product: Product) => void;
   onOpenMenu: () => void;
+  onNavigate: (view: View) => void;
 }
 
 export function ProductListScreen({
@@ -29,6 +30,7 @@ export function ProductListScreen({
   onEditCategory,
   onToggleCartItem,
   onOpenMenu,
+  onNavigate,
 }: ProductListScreenProps) {
   const products =
     activeRecCategory === "all"
@@ -68,20 +70,14 @@ export function ProductListScreen({
       exit={{ opacity: 0 }}
       className="min-h-screen bg-porcelain pb-32"
     >
-      <header className="public-page-header relative border-b border-outline bg-transparent">
-        <div className="mx-auto max-w-6xl px-4 pt-3 pb-2 sm:px-6">
-          <div className="flex min-h-12 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onOpenMenu}
-              aria-label="Abrir menu"
-              className="ui-icon-action"
-            >
-              <Menu size={21} strokeWidth={1.6} aria-hidden="true" />
-            </button>
-            <h1 className="type-module min-w-0 flex-1 break-words text-primary">
-              {title}
-            </h1>
+      <header>
+        <PageHeader
+          title={title}
+          onBack={() => onNavigate("home")}
+          onMenu={onOpenMenu}
+        />
+        <div className="page-width">
+          <div className="flex justify-end">
             {currentCategory && (
               <CategoryEditButton
                 category={currentCategory}
