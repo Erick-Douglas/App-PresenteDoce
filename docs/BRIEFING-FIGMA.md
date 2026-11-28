@@ -1,5 +1,7 @@
 # Briefing para o agente de design no Figma
 
+**Registro de 21/11.** A partir de 26/11, usar o recorte do [PRD](PRD.md), a [SRS do MVP](SRS.md) e a [direção visual vigente](DESIGN_SYSTEM.md) para a próxima implementação.
+
 **21/11/2026 · Solicitante: Erick · Fase: levantamento e protótipo editável.**  
 O agente de desenvolvimento encerra a sessão. Erick ativará outro agente para criar o design do app no Figma e experimentar alternativas. **Este briefing não cria um arquivo Figma, não conecta a conta e não concede aceite ao design atual.**
 

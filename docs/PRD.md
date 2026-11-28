@@ -1,20 +1,20 @@
 # PRD — Presente Doce e evolução da plataforma
 
-**Versão 2.0 · 21/11/2026 · Europe/Lisbon**  
+**Versão 2.1 · 26/11/2026 · Europe/Lisbon**  
 **Direção do produto:** Erick. **Operação e validação:** Gabriela. **Execução técnica:** agente do app.  
-**Estado:** base publicada; revisão visual e de comportamento pendente de aprovação. A próxima etapa definida por Erick é desenhar o app no Figma e escrever a especificação funcional antes de retomar a implementação.
+**Estado:** recorte de lançamento definido por Erick em 26/11/2026. A publicação da base anterior é evidência histórica. A implementação e o aceite do recorte MVP têm verificação própria.
 
-[Índice dos documentos](README.md) · [Mapa de telas](MAPA-DE-TELAS.md) · [Briefing Figma](BRIEFING-FIGMA.md) · [Modelo ERS/SRS](SRS.md) · [Design System](DESIGN_SYSTEM.md) · [Roadmap](ROADMAP.md)
+[Índice dos documentos](README.md) · [Mapa de telas](MAPA-DE-TELAS.md) · [ERS/SRS do MVP](SRS.md) · [Design System](DESIGN_SYSTEM.md) · [Roadmap](ROADMAP.md)
 
 ## 1. O que é o produto
 
-A Presente Doce é uma confeitaria artesanal em Portugal. O app é a sua loja online de encomendas e o seu sistema de gestão: apresenta produtos, permite personalizar um pedido, organiza entrega/recolha e encaminha o atendimento para o WhatsApp. A mesma aplicação oferece ferramentas internas para catálogo, fichas técnicas, preços, encomendas, produção, clientes e financeiro.
+A Presente Doce é uma confeitaria artesanal em Portugal. O app apresenta produtos, permite personalizar uma encomenda, recolhe os dados necessários e encaminha o atendimento para o WhatsApp. A equipa gere a vitrine na mesma aplicação, com edição contextual na visão autenticada. As ferramentas internas avançadas integram a evolução da plataforma.
 
 Para o cliente, a descrição é **loja online de confeitaria artesanal por encomenda**. Tecnicamente, a versão atual é um **web app de comércio direto de uma loja, com checkout assistido por WhatsApp**, instalável como PWA nos navegadores compatíveis. Cada loja é uma vendedora; não há um marketplace reunindo vendedores na mesma sacola.
 
 A evolução pretendida é um **Micro-SaaS vertical B2B**, com assinatura para outros pequenos negócios de alimentação. A Presente Doce é a loja piloto. A infraestrutura já tem contexto por loja e controles de isolamento; isso ainda não representa lançamento comercial, cobrança ativa ou operação validada para terceiros.
 
-React/Vite permanece por decisão de Erick. As bases Capacitor permitem continuar para aplicativos Android/iOS. Compilar, assinar, testar em aparelhos e publicar nas lojas são etapas próprias.
+O lançamento passa exclusivamente pelo link do Web App/PWA. A instalação pelo navegador é opcional onde estiver disponível. React/Vite permanece como base. A distribuição Android/iOS via Capacitor fica para uma etapa futura.
 
 ## 2. Por que existe
 
@@ -35,7 +35,7 @@ Resultados a medir após estabelecer a linha de base: tempo para cadastrar produ
 | Daily Log da empresa     | Execução, versão, evidência, pendências e parecer por ID                                          |
 | Relatórios datados       | Evidência da entrega em questão; não requisitos automaticamente vigentes                          |
 
-O arquivo Figma de trabalho ainda será criado pelo próximo agente. [SRS.md](SRS.md) é somente um modelo a preencher por Erick, sem aprovação funcional final. Uma decisão nova e explícita de Erick atualiza os documentos afetados. Se o Figma aprovado, a SRS e o PRD divergirem, registrar a divergência e resolvê-la com Erick antes de implementar a parte afetada.
+Os novos frames aprovados no arquivo UI-App-Confeit são a referência oficial de interface e substituem as orientações visuais anteriores onde houver divergência. A [ERS/SRS](SRS.md) descreve a execução do MVP e as decisões que ainda precisam de confirmação. A presença de um controle no desenho não define sua ativação. O [Design System](DESIGN_SYSTEM.md) vincula os frames observados e registra as diferenças de escopo. [Figma UI-App-Confeit](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=17-4341)
 
 A última base funcional conferida é [main e79ff700](https://github.com/Erick-Douglas/App-PresenteDoce/commit/e79ff700e168527f28f9b5534e9de91e42e2ad3a), [PR #27](https://github.com/Erick-Douglas/App-PresenteDoce/pull/27). Ela foi publicada e ensaiada; Erick informou que ainda há pontos a resolver. **Publicado, testado, aprovado visualmente e aceito operacionalmente são estados diferentes.**
 
@@ -43,10 +43,10 @@ A última base funcional conferida é [main e79ff700](https://github.com/Erick-D
 
 | Perfil                 | Necessidade e acesso                                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Visitante/comprador    | Navegar, pesquisar, escolher opções, guardar favoritos, usar carrinho e checkout; ver apenas dados públicos   |
-| Operadora da loja      | Mesma vitrine com edição contextual e acesso aos módulos internos, conforme associação e papel verificados    |
-| Dono da loja           | Gestão autorizada da sua loja; o termo superadmin usado no briefing não concede acesso global às outras lojas |
-| Cliente com conta      | Evolução futura para perfil, moradas e histórico próprios; cadastro de clientes não foi aberto nesta etapa    |
+| Visitante/comprador    | Navegar, pesquisar, escolher opções, usar a sacola e finalizar a encomenda sem conta                          |
+| Operadora da loja      | Mesma vitrine em Live Mode, com edição autorizada do catálogo da loja                                        |
+| Dono da loja           | Gestão básica da vitrine da própria loja, com associação e papel verificados                                 |
+| Cliente com conta      | Futuro módulo Meus Pedidos, em sandbox nesta etapa                                                          |
 | Operador da plataforma | Papel futuro de suporte/comercial, a especificar e proteger; não disponível por inferência de metadados       |
 
 Login usa Supabase Auth. A autorização depende da associação em store_members, do contexto da loja e dos direitos verificados no servidor/banco. Avatar, nome e outros metadados editáveis de perfil servem à apresentação. Pré-visualizar como cliente oculta controles sem alterar a autorização real.
@@ -60,8 +60,8 @@ Login usa Supabase Auth. A autorização depende da associação em store_member
 | PD-OPT / grupos          | Tópicos são grupos de escolha com título, opções, mínimo/máximo, obrigatoriedade e acréscimo zero ou positivo; não são uma faixa de etiquetas públicas |
 | PD-CART / linhas         | O mesmo produto com escolhas/observações diferentes gera linhas independentes; configurações iguais somam quantidade                                   |
 | PD-CART / novo ou editar | + inicia outra personalização; lápis do carrinho edita a linha exata. A ficha retomada oferece adicionar outro com novas escolhas                      |
-| PD-CART / atendimento    | Assistente flutuante retirada. Contactos e o encaminhamento para WhatsApp continuam                                                                    |
-| PD-DARK / apresentação   | Avatar à esquerda, menu à direita; Claro/Escuro/Sistema. Desenho final de todas as páginas será validado no Figma                                      |
+| PD-CART / atendimento    | Assistente flutuante retirada. O contacto da loja é usado no encaminhamento do checkout para WhatsApp                                                 |
+| PD-DARK / apresentação   | Claro/Escuro/Sistema na base. Para composição e hierarquia, aplicar o frame aprovado correspondente e o Design System vigente                          |
 | PD-GAB-01 / categorias   | Todos no início e selecionado inicialmente. Categoria individual mostra produtos; Todos agrupa pelos títulos                                           |
 | Checkout                 | Recolha ou entrega, conforme configuração. Taxa de entrega desconhecida é a combinar; não presumir gratuidade                                          |
 | Pagamentos               | MB WAY, Wise e dinheiro são preferências de atendimento. Não há cobrança de encomenda por gateway nesta etapa                                          |
@@ -69,6 +69,17 @@ Login usa Supabase Auth. A autorização depende da associação em store_member
 | Automação                | Não existe provedor de WhatsApp Business API/n8n conectado. Abrir conversa não comprova envio nem confirmação do pedido                                |
 
 As definições anteriores de operação híbrida ativa, assistente flutuante, barra artificial no topo e tópicos como etiquetas foram substituídas. Permanecem no histórico e não devem orientar o novo desenho.
+
+### 5.1 Escopo de lançamento e sandbox
+
+| Superfície | Produção no lançamento |
+| --- | --- |
+| Telas 01 e 02 | Entrada com caminho público para a vitrine e autenticação reservada a membros autorizados da equipa. |
+| Tela 03 | Vitrine pública com catálogo, busca e categorias. Live Mode com edição direta de produtos e categorias pela administração autenticada. |
+| Tela 04 | Detalhe e personalização, com grupos de escolha, quantidade e observações. |
+| Tela 05 e checkout | Sacola, formulário rápido, captura de cliente no CRM e registo da solicitação antes do encaminhamento ao WhatsApp. |
+
+As demais superfícies ficam fora da navegação ativa de produção. Manter em sandbox os módulos de precificação completa, ingredientes/sub-receitas, gestão de encomendas/orçamentos, agenda/produção avançada, financeiro detalhado, gestão de clientes, área autenticada de clientes, automações de IA e assinaturas SaaS. O mesmo recorte vale para atalhos, links diretos e ações no servidor. A agenda pode fornecer bloqueios e capacidade ao checkout sem expor seu módulo de gestão. O CRM recebe os dados sem abrir a tela de clientes ao visitante. As flags de produção devem operar com os módulos avançados desativados por padrão. [Requisitos de acesso e isolamento](SRS.md#6-limites-do-sandbox-e-feature-flags)
 
 ## 6. Jornada do comprador
 
@@ -88,21 +99,21 @@ O preço resulta da base/opção e dos adicionais, multiplicado pela quantidade.
 
 ### 6.3 Guardar e revisar
 
-O favorito alterna guardar/remover com retorno acessível. A preferência atual é local ao navegador e à loja; sincronização entre aparelhos exige conta/escopo futuro.
+Favoritos existem na base e ficam fora da jornada ativa de lançamento. A sacola pode ser aberta da vitrine ou da ficha conforme o desenho aprovado.
 
 A sacola fixa permite continuar a navegar e abrir o checkout. Cada linha distingue suas escolhas, quantidade e preço. Editar uma linha não altera outra. A volta da ficha conserva preenchimento e contexto da compra. Escolhas idênticas podem reunir quantidade; a regra deve ficar explícita na SRS.
 
 ### 6.4 Checkout e atendimento
 
-Blocos: produtos e subtotal; dados do cliente; entrega/recolha e horário; preferência de pagamento; resumo e encaminhamento. Dados atuais: nome e WhatsApp obrigatórios; e-mail e nascimento opcionais. Morada estruturada quando houver entrega, sem integração Google exigida. Nascimento fica no CRM privado e não é acrescentado à mensagem do WhatsApp.
+Ao finalizar a compra, apresentar um formulário único. Nome completo, WhatsApp, modalidade e data/hora pretendidas são obrigatórios. Em entrega, exigir morada estruturada. E-mail e data de nascimento são opcionais para enriquecimento do CRM. Esses campos opcionais podem ficar vazios e a data de nascimento permanece no CRM privado.
 
-Validar data/hora com 48 horas reais, bloqueios e capacidade. Preservar o rascunho ao editar itens ou em caso de erro. O rascunho/carrinho atuais ficam na memória da aplicação; persistência após fechar/recarregar precisa ser especificada e não pode ser presumida.
+Validar data/hora com 48 horas reais, bloqueios e capacidade. Preservar o rascunho ao editar itens ou em caso de erro. Após o registo bem-sucedido, guardar os dados de identificação e morada em `localStorage`, separados por loja, para preenchimento automático em visitas futuras no mesmo navegador. O preenchimento vem pré-editável e a pessoa revê os dados antes de submeter. A SRS distingue essa persistência da sacola, da modalidade e da data/hora.
 
-Copiar mensagem não cria pedido. Continuar no WhatsApp valida e registra uma solicitação com repetição segura e reserva temporária de 30 minutos; confirmação final da loja é separada. Se a janela externa não abrir, apresentar o caminho alternativo e preservar os dados. Não limpar a sacola por supor que a mensagem foi enviada.
+O backend valida a encomenda, cria ou atualiza o cliente no CRM da loja e regista a solicitação vinculada em `orders` antes do encaminhamento. Uma nova tentativa do mesmo envio deve recuperar a mesma solicitação sem duplicá-la. Mantém-se a reserva temporária da base quando aplicável. A abertura do WhatsApp apenas prepara a mensagem. Se o encaminhamento falhar, a interface apresenta a referência e a opção de reabrir a mesma mensagem, com os dados preservados. Copiar uma mensagem, quando oferecido, não é uma confirmação de compra.
 
 ## 7. Gestão e módulos
 
-A edição contextual é um diferencial: a operadora vê a mesma loja com controles extras. Tarefas prolongadas usam páginas de módulo, com cabeçalho e navegação comuns. O menu agrupa vitrine, negócio, produtos/produção, loja e conta. O Figma deve cobrir todos os módulos, formulários e estados do [mapa](MAPA-DE-TELAS.md).
+A edição contextual é o perímetro de gestão do MVP. A equipa autorizada pode manter produtos, categorias e suas opções a partir da vitrine. O quadro abaixo preserva o inventário funcional para projetos em sandbox e retomadas futuras. O Design System comum vale para a jornada ativa e para esses módulos. [Mapa de telas](MAPA-DE-TELAS.md)
 
 | Módulo                    | Comportamento e dados essenciais                                                            | Critério de produto                                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -152,7 +163,7 @@ O produto deve funcionar no celular, tablet e desktop. Validar 320, 390, 768, 10
 
 A identidade parte do manual da marca: bordô, dourado, creme como apoio; Lato para leitura e Great Vibes em assinatura/saudação. Superfícies claras neutras e modo escuro sem inverter fotos. Tokens de cor, fonte, escala, borda, sombra e espaçamento são centrais. [Design System](DESIGN_SYSTEM.md).
 
-O Figma definirá composição final de títulos, cards, menus, botões, separação de ações e comportamento responsivo. O desenho deve mostrar estados vazio, carregando, erro, preenchido, gravando, sucesso, permissão insuficiente, sessão expirada e conflito de versão. Um print isolado não cobre todos esses estados.
+O Figma aprovado define a composição de títulos, cards, cabeçalhos, formulários, bottom sheets, ações e espaçamento. A validação cobre estados vazio, carregando, erro, preenchido, gravando, sucesso, permissão insuficiente, sessão expirada e conflito de edição nas superfícies em que se aplicam.
 
 A meta transparente e a retirada da camada própria do topo eliminam a pintura do app; hora/Wi-Fi e instalação seguem capacidades do sistema/navegador. Pagamentos, notificações, envio de mensagens e segurança não surgem do protótipo visual.
 
@@ -164,7 +175,7 @@ A meta transparente e a retirada da camada própria do topo eliminam a pintura d
 | ---------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Multi-loja             | Contexto /lojas/slug, marca, membros e RLS                | Revisão de isolamento, operação de terceiros, suporte/exportação e recuperação                         |
 | Assinatura SaaS        | Direitos de plano modelados; Stripe escolhida para Europa | Conta, preços e regras por Erick; checkout/portal/webhooks testados, sem ativar por retorno de browser |
-| Clientes autenticados  | Avatar/conta como fundação                                | Cadastro, consentimentos, moradas, histórico próprio e autorização por cliente                         |
+| Meus Pedidos           | Sandbox. Acesso sem senha por Magic Link/OTP e histórico próprio | Verificar posse do contacto, vincular ao cliente da loja e confirmar provedores, segurança e regras de recuperação |
 | Pronta entrega         | Código/modelo preservados                                 | Regra operacional, estoque e reserva próprios, nova autorização                                        |
 | Pagamento da encomenda | Evolução desejada                                         | Escolha e contrato próprios; independente da mensalidade SaaS                                          |
 | WhatsApp/IA            | Contratos de ações limitadas por loja                     | Provedor/canal oficial, identidade, reenvio seguro, custos e autorização                               |
@@ -174,11 +185,10 @@ Não priorizar essas ativações antes da definição/validação da operação 
 
 ## 12. Próxima sequência e aceite
 
-1. Próximo agente lê PRD, Design System, mapa e briefing; levanta a interface atual e cria componentes/páginas no Figma.
-2. Erick experimenta e aprova frames/variantes; Gabriela confere a operação. Registro de aprovação inclui versão, data e links.
-3. Erick preenche a ERS/SRS por tela/ação, com eventos, transições, permissões, dados, erros e testes. Decisões abertas ficam explícitas.
-4. Agente executor cruza PRD + frames aprovados + SRS. Abre checklist de implementação por ID com lacunas e impactos, antes de alterar a parte afetada.
-5. Implementa, testa jornadas completas e publica com preview, evidência e possibilidade de reversão. Mudanças de banco preservam dados e histórico.
+1. Conferir os frames aprovados e as questões de interface da ERS/SRS com Erick. Vincular a etapa de formulário e os estados de checkout a frames identificados.
+2. Implementar em sandbox os limites de produção, os ajustes de fluxo e a captura transacional de CRM/pedido. Preservar os dados históricos.
+3. Validar a jornada PWA ponta a ponta, a repetição sem duplicação, a persistência por loja e o bloqueio dos módulos avançados, inclusive por URL e API diretas.
+4. Registrar evidência técnica e o aceite de Erick/Gabriela antes de autorizar publicação. Manter um caminho de reversão para a versão anterior.
 
 Critério de pronto da próxima entrega: cada requisito ligado a um frame e a um teste de aceite, escopo implementado no repositório, fluxo real verificado, pendências registradas e aceite de Erick/Gabriela separado dos testes. A clareza reduz interpretações; a validação continua necessária.
 
@@ -186,6 +196,6 @@ Critério de pronto da próxima entrega: cada requisito ligado a um frame e a um
 
 A base e79ff700 registrou 68 testes Node/SQL e jornadas em claro/escuro, checkout em seis larguras, tipagem/build e sincronização Capacitor. Gravações dos ensaios usaram PostgreSQL isolado; Auth/transporte do provedor são simulados nesses cenários. O smoke público real não fez gravações. Essa evidência descreve a base testada, não aprovação do novo desenho ou ausência de todos os defeitos. [Evidência de carrinho](validation/2026-11-21-cart-checkout.json) · [Testes](TESTES.md).
 
-Pendências prioritárias: design completo aprovado; SRS preenchida; retorno real de Gabriela na precificação/fotografias e comparação ao cêntimo; Auth/CAPTCHA conforme acessos/plano; teste físico e integração comercial somente nas etapas próprias. [Roadmap e responsáveis](ROADMAP.md).
+Pendências do MVP: compatibilizar os controles observados no Figma com o escopo, aplicar as flags em todas as entradas, implementar a persistência local de identificação/morada e garantir atualização do CRM por contacto da loja. A comparação de precificação com a planilha, a distribuição nativa e as integrações comerciais ficam no roadmap futuro. [Roadmap e responsáveis](ROADMAP.md)
 
 O PRD 2.0 consolida as decisões que estavam distribuídas em adendos das versões 0.x/1.x. Preserva a direção do PRD fornecido por Erick e os IDs PD-GAB, PD-ADM, PD-SAS, PD-REV, PD-OPT, PD-DARK e PD-CART. O histórico anterior está no [GitHub antes da consolidação](https://github.com/Erick-Douglas/App-PresenteDoce/blob/e79ff700e168527f28f9b5534e9de91e42e2ad3a/docs/PRD.md). Relatórios datados continuam acessíveis pelo índice.

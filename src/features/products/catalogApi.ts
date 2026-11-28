@@ -13,7 +13,8 @@ const configuredUrl = String(
 const publicKey = String(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
 ).trim();
-const serviceUrl = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(configuredUrl)
+const localFixture = import.meta.env.VITE_LOCAL_MVP_FIXTURE === "true" && window.location.hostname === "127.0.0.1";
+const serviceUrl = localFixture ? window.location.origin : /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(configuredUrl)
   ? configuredUrl.replace(/\/$/, "")
   : "";
 export const catalogEnabled =
@@ -55,6 +56,12 @@ const categoryColumns = "id,name,cover,order_mode,topics,option_groups";
 const categoryConflict =
   "O catálogo mudou entretanto. Reabra a categoria para obter a versão atual.";
 
+export class StoreRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+  }
+}
+
 export async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -87,15 +94,15 @@ export async function request<T>(
     signal: options.signal ?? AbortSignal.timeout(30000),
     cache: "no-store",
   }).catch(() => {
-    throw new Error(
-      "A ligação demorou demasiado ou foi interrompida. Os dados do formulário foram preservados. Tente novamente.",
+    throw new StoreRequestError(
+      "A ligação demorou demasiado ou foi interrompida. Os dados do formulário foram preservados. Tente novamente.", 0,
     );
   });
   if (!response.ok) {
     if (path === "/functions/v1/store-api" && response.status !== 429) {
       const value = await response.json().catch(() => null);
       if (typeof value?.error === "string")
-        throw new Error(value.error.slice(0, 250));
+        throw new StoreRequestError(value.error.slice(0, 250), response.status);
     }
     if (
       response.status === 401 ||
@@ -154,6 +161,8 @@ export interface CatalogSession {
   expiresAt: number;
   refreshToken?: string;
   persistent?: boolean;
+  admin?: boolean;
+  email?: string;
 }
 
 function captchaProof(token?: string) {
@@ -164,6 +173,7 @@ export async function signIn(
   email: string,
   password: string,
   captchaToken?: string,
+  allowBuyer = false,
 ): Promise<CatalogSession> {
   const result = await request<{
     access_token: string;
@@ -173,8 +183,10 @@ export async function signIn(
     method: "POST",
     body: JSON.stringify({ email, password, ...captchaProof(captchaToken) }),
   });
-  await assertCatalogAdmin(result.access_token);
+  if (!allowBuyer) await assertCatalogAdmin(result.access_token);
   return {
+    admin: allowBuyer ? await isCatalogAdmin(result.access_token) : true,
+    email,
     token: result.access_token,
     refreshToken: result.refresh_token,
     expiresAt: Date.now() + result.expires_in * 1000,
@@ -194,21 +206,17 @@ export async function refreshCatalogSession(
     method: "POST",
     body: JSON.stringify({ refresh_token: session.refreshToken }),
   });
-  try {
-    await assertCatalogAdmin(result.access_token);
-  } catch {
-    await signOut(result.access_token).catch(() => {});
-    throw new Error("Sessão sem permissão administrativa.");
-  }
   return {
+    admin: await isCatalogAdmin(result.access_token),
+    email: session.email,
     token: result.access_token,
     refreshToken: result.refresh_token,
     expiresAt: Date.now() + result.expires_in * 1000,
   };
 }
 
-async function assertCatalogAdmin(token: string) {
-  const allowed = await request<boolean>(
+export function isCatalogAdmin(token: string) {
+  return request<boolean>(
     "/rest/v1/rpc/is_catalog_admin",
     {
       method: "POST",
@@ -216,10 +224,61 @@ async function assertCatalogAdmin(token: string) {
     },
     token,
   );
-  if (!allowed) {
+}
+
+async function assertCatalogAdmin(token: string) {
+  if (!(await isCatalogAdmin(token))) {
     await signOut(token).catch(() => {});
     throw new Error("Esta conta não tem acesso à gestão do catálogo.");
   }
+}
+
+type AuthToken = { access_token?: string; refresh_token?: string; expires_in?: number; identities?: unknown[]; user?: { identities?: unknown[] } };
+
+async function accountSession(result: AuthToken, email: string): Promise<CatalogSession | null> {
+  if (!result.access_token || !result.refresh_token || !result.expires_in) return null;
+  return {
+    token: result.access_token,
+    refreshToken: result.refresh_token,
+    expiresAt: Date.now() + result.expires_in * 1000,
+    admin: await isCatalogAdmin(result.access_token),
+    email,
+  };
+}
+
+export async function createBuyerAccount(email: string, password: string, captchaToken: string) {
+  const result = await request<AuthToken>("/auth/v1/signup", {
+    method: "POST",
+    body: JSON.stringify({ email, password, ...captchaProof(captchaToken) }),
+  });
+  return accountSession(result, email);
+}
+
+export async function verifyEmailCode(email: string, code: string, type: "signup" | "recovery") {
+  const result = await request<AuthToken>("/auth/v1/verify", {
+    method: "POST",
+    body: JSON.stringify({ email, token: code, type: type === "signup" ? "email" : type }),
+  });
+  return accountSession(result, email);
+}
+
+export function resendSignupCode(email: string, captchaToken: string) {
+  return request("/auth/v1/resend", {
+    method: "POST",
+    body: JSON.stringify({ email, type: "signup", ...captchaProof(captchaToken) }),
+  });
+}
+
+export async function uploadOrderReference(path: string, uploadToken: string, file: File) {
+  const url = new URL(serviceUrl + "/storage/v1/object/upload/sign/order-references/" + path);
+  url.searchParams.set("token", uploadToken);
+  const result = await fetch(url, {
+    method: "PUT",
+    headers: { apikey: publicKey, "Content-Type": file.type, "x-upsert": "false" },
+    body: file,
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!result.ok) throw new Error("Não foi possível enviar a foto. Pode continuar sem ela.");
 }
 
 export async function redeemManualRecoveryLink(link: string) {
@@ -248,7 +307,6 @@ export async function requestAdminRecovery(
 }
 
 export async function setAdminPassword(token: string, password: string) {
-  await assertCatalogAdmin(token);
   await request(
     "/auth/v1/user",
     { method: "PUT", body: JSON.stringify({ password }) },
@@ -423,7 +481,7 @@ export function imageUrl(value: string) {
 }
 
 export function toProduct(row: CatalogRow): Product {
-  return { ...row.details, id: row.id, image: imageUrl(row.details.image) };
+  return { ...row.details, id: row.id, published: row.published, image: imageUrl(row.details.image) };
 }
 
 export async function saveProduct(

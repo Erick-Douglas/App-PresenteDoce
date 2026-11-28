@@ -1,39 +1,107 @@
 # Especificação de Requisitos de Software — ERS/SRS
 
-**Projeto:** Presente Doce · **Modelo preparado em:** 21/11/2026  
-**Estado:** A PREENCHER POR ERICK. Sem aprovação para implementação.  
-**Responsável pelas decisões:** Erick, com validação operacional de Gabriela.  
-**Versão aprovada/data:** a definir · **Figma aprovado/node-ids:** a preencher.
+**Presente Doce · revisão do MVP de 26/11/2026 · Europe/Lisbon.**  
+**Direção e decisão:** Erick. **Validação operacional:** Gabriela.  
+**Estado:** requisitos de lançamento documentados a partir do briefing oficial. O aceite do recorte exige evidência de implementação, testes e resolução das questões abertas.
 
-[PRD](PRD.md) · [Mapa de telas](MAPA-DE-TELAS.md) · [Briefing Figma](BRIEFING-FIGMA.md) · [Índice](README.md)
+[PRD](PRD.md) · [Design System](DESIGN_SYSTEM.md) · [Mapa e IDs históricos](MAPA-DE-TELAS.md) · [Roadmap](ROADMAP.md) · [Figma UI-App-Confeit](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=17-4341)
 
-## 1. Nome e finalidade
+## 1. Escopo e rastreabilidade
 
-O nome técnico abrangente é **Especificação de Requisitos de Software**, abreviado ERS ou SRS (Software Requirements Specification). Aqui, o foco é a **especificação funcional e de interação**: como o aplicativo se comporta em cada situação.
+O lançamento acontece pelo link Web App/PWA. O visitante entra, navega e encomenda sem conta. Em produção, a autenticação serve à equipa da loja e habilita o Live Mode para gestão básica da vitrine. A numeração de lançamento segue os frames do briefing. Os identificadores TEL/INT do mapa antigo continuam úteis para localizar a base e os testes.
 
-O PRD descreve produto, objetivos e escopo. O Figma representa a interface. Esta SRS liga cada interação a uma regra verificável, incluindo navegação, dados, permissões e falhas. A estrutura usa o conceito de especificação de requisitos do [glossário IREB](https://cpre.ireb.org/en/downloads-and-resources/glossary). Não exige escrever código ou definir uma tecnologia para cada botão.
+| Superfície | Referência no mapa anterior | Figma observado em 26/11 |
+| --- | --- | --- |
+| Tela 01 · Entrada | TEL-01 | [Home de entrada](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=17-4643) |
+| Tela 02 · Login da equipa | INT-02 e recuperação INT-03 | [Login](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2032-1826) |
+| Tela 03 · Vitrine e Live Mode | TEL-02, TEL-03 e TEL-07. Edição direta associada a TEL-10, TEL-11 e TEL-12 quando necessária ao Live Mode | [Visitante](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2032-8199) · [Live Mode](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2068-1461) |
+| Tela 04 · Detalhe e personalização | TEL-04 e INT-06 | [Detalhe público](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2082-1541) · [Detalhe Live Mode](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2085-2006) |
+| Tela 05 · Sacola e formulário rápido | TEL-05, INT-07 e CTX-04 | [Sacola A](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2032-9663) · [Sacola B](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2105-722). O formulário após Finalizar compra ainda precisa de vínculo específico. |
 
-## 2. Como preencher
+## 2. Entrada, autenticação e vitrine
 
-1. Escolher uma tela do mapa e copiar a seção-modelo abaixo.
-2. Inserir link do frame aprovado, versão, tema, largura e perfil de usuário.
-3. Listar todos os botões, links, cards clicáveis, campos, seletores e ações por gesto.
-4. Explicar condição de entrada, o que acontece, destino, dados alterados e retorno.
-5. Escrever o caso feliz e os casos de erro/cancelamento/concorrência; incluir critério de teste.
-6. Marcar cada decisão como Proposta, A confirmar ou Aprovada. Registrar responsável e data.
-7. Vincular a regra a uma necessidade do PRD e à cobertura TEL/INT/CTX. Usar IDs estáveis; não reciclar um ID removido.
+| ID | Requisito funcional | Critério de aceite |
+| --- | --- | --- |
+| RF-MVP-01 | O link oficial abre o Web App e dá acesso à vitrine sem instalação. O ponto de entrada da equipa abre o login. A distribuição nativa fica para outra etapa. | No navegador móvel, abrir o link e chegar à vitrine sem conta ou instalação. Abrir separadamente a entrada da equipa. |
+| RF-MVP-02 | Autenticar apenas a equipa da loja. Validar sessão, associação e papel na própria loja antes de conceder acesso de gestão. Exibir erro tratável para credencial inválida, limite de tentativas, sessão expirada e falta de autorização. Recuperação, quando disponível, atende à equipa. | Utilizador autorizado entra. Conta sem associação e visitante continuam sem acesso ao Live Mode mesmo com URL direta ou token de outra loja. O erro não revela se um endereço de e-mail está cadastrado. |
+| RF-MVP-03 | Vitrine pública mostra produtos publicados. Busca e categorias filtram produtos com estados de carregamento, vazio, sem resultado e erro recuperável. | Buscar em uma categoria, limpar filtro, voltar ao agrupamento e abrir produto publicado. Produto em rascunho não aparece ao visitante. |
+| RF-MVP-04 | Live Mode mantém contexto da vitrine e permite edição direta dos dados de apresentação e venda de produto/categoria por membro autorizado, incluindo foto, preço e grupos. Aplicar permissões e controle de versão no servidor. Prévia como cliente oculta edição e preserva a sessão. | Editar um produto, regressar ao mesmo contexto e conferir a prévia. Simular conflito de versão sem sobrescrever dados. Repetir a ação por acesso direto com conta sem permissão e confirmar o bloqueio. |
 
-Os exemplos abaixo são somente modelos de redação. O comportamento publicado está descrito no PRD; deve ser confirmado ou alterado explicitamente por Erick. Campos A definir não autorizam inferir aprovação.
+Cadastro público, login social de cliente e área do cliente ficam fora do lançamento. Conferir o bloqueio de cadastro público também no provedor de autenticação utilizado em produção. A autenticação da equipa continua separada do eventual login sem senha de compradores.
 
-## 3. Controle e cobertura
+## 3. Produto e sacola
 
-| ID           | Tela/fluxo  | Frame e versão | Responsável | Estado      | Aprovação/data |
-| ------------ | ----------- | -------------- | ----------- | ----------- | -------------- |
-| RF-TEL-XX-01 | A preencher | A preencher    | Erick       | A confirmar | A preencher    |
+| ID | Requisito funcional | Critério de aceite |
+| --- | --- | --- |
+| RF-MVP-05 | A ficha mostra preço, grupos obrigatórios/opcionais, escolhas grátis/pagas, quantidade e observações. O servidor valida IDs, limites e preços da loja. O visitante pode encomendar produtos simples e configuráveis. | Tentar adicionar sem grupo obrigatório, corrigir, alterar quantidade e verificar o total recalculado com adicional. |
+| RF-MVP-06 | Configurações diferentes do mesmo produto ficam em linhas distintas. O + inicia uma nova escolha. O lápis edita a linha indicada. Configurações idênticas podem somar quantidades. | Adicionar o mesmo bolo duas vezes com opções diferentes. Editar e remover uma linha sem afetar a outra. |
+| RF-MVP-07 | A sacola exibe itens, quantidades, subtotal e condição de entrega. Finalizar compra abre o formulário único. A volta à sacola ou à ficha mantém os dados preenchidos durante a jornada. | Finalizar com itens válidos, voltar para editar um e regressar ao formulário. Para sacola vazia, mostrar retorno à vitrine e impedir avanço. |
 
-Incluir todas as TEL-01 a TEL-22 e INT/CTX aplicáveis. Futuro/standby tem seção separada e não entra no escopo ativo sem decisão.
+## 4. Formulário e persistência no navegador
 
-## 4. Modelo por tela
+### 4.1 Campos
+
+| Campo | Obrigatoriedade e validação | Comportamento na próxima visita |
+| --- | --- | --- |
+| Nome completo | Obrigatório. Validar preenchimento e comprimento no servidor. | Preencher do último registo bem-sucedido para revisão e edição. |
+| WhatsApp | Obrigatório. Validar formato utilizável e normalizar para identificar o contacto dentro da loja. | Preencher do último registo bem-sucedido para revisão e edição. |
+| Modalidade | Obrigatória. Mostrar entrega e recolha conforme disponibilidade configurada. | Reavaliar as modalidades da loja para o novo pedido. |
+| Morada estruturada | Obrigatória para entrega. Manter campos separados para via, número, código postal e localidade conforme a configuração. Complemento pode ficar vazio. Recolha dispensa morada. | Preencher a última morada guardada da loja quando a entrega for selecionada. Um pedido de recolha não apaga a morada guardada. |
+| Data e hora pretendidas | Obrigatórias. Validar data, horário, mínimo real de 48 h no fuso da loja e regras de bloqueio e capacidade. | Consultar disponibilidade e pedir nova escolha. |
+| E-mail e data de nascimento | Opcionais. Validar formato e nascimento não futuro se fornecidos. Uso no CRM privado. | Inclusão destes campos no armazenamento local está em Q-002. |
+
+### 4.2 Requisitos de armazenamento
+
+| ID | Requisito funcional | Critério de aceite |
+| --- | --- | --- |
+| RF-MVP-08 | O cliente confirma a solicitação no formulário único. A interface mantém campos e escolhas em memória durante a jornada, inclusive quando a validação falha. Campos opcionais vazios permitem continuar. | Testar formulário incompleto, recolha sem morada, entrega com morada incompleta, data abaixo de 48 h e data/horário lotado. Corrigir mantendo os demais campos. |
+| RF-MVP-09 | Gravar identificação e morada em localStorage somente após o backend confirmar o registo. Isolar dados pelo identificador estável da loja na mesma origem. Na próxima visita, pré-preencher apenas campos editáveis. O preenchimento não cria sessão, não autentica e não autoriza histórico. | Concluir uma solicitação, fechar/reabrir o navegador pelo mesmo link e verificar preenchimento. Outra loja e outro perfil de navegador iniciam vazios. Alterar os dados e confirmar que a próxima visita usa o valor mais recente. |
+| RF-MVP-10 | O armazenamento local é auxiliar. Se estiver bloqueado, indisponível ou corrompido, a compra continua, com fallback para preenchimento manual. Não guardar token de Auth, identificador de pedido, sacola, modalidade, data ou hora no registo de preenchimento. | Simular erro de leitura/escrita de localStorage. A confirmação válida e o acesso à mensagem continuam. O pedido seguinte exige nova escolha de data e hora. |
+
+## 5. CRM, registo do pedido e WhatsApp
+
+| ID | Requisito funcional | Critério de aceite |
+| --- | --- | --- |
+| RF-MVP-11 | O backend resolve a loja a partir de contexto validado e recalcula itens, opções, capacidade e valores. Em uma transação, cria ou atualiza o cliente em customers e grava a solicitação em orders vinculada por store_id e customer_id, com os dados do pedido preservados em snapshot. Usar o contacto normalizado como correspondência dentro da mesma loja. Preservar notas internas, histórico associado e valores opcionais anteriores quando o cliente omitir esses campos. Casos de duplicidade antiga exigem tratamento explícito antes de aplicar unicidade. | O mesmo contacto faz dois pedidos distintos na mesma loja e ambos ficam vinculados ao mesmo cliente. Outra loja com o mesmo contacto mantém registo separado. Falha na validação ou na gravação não deixa um cliente ou pedido parcialmente gravado. Testar duas confirmações concorrentes e conservar o histórico associado. |
+| RF-MVP-12 | Cada tentativa de envio tem chave de idempotência associada ao conteúdo. Clique duplo, timeout após gravação ou nova tentativa do mesmo envio recuperam a referência existente. Uma alteração de conteúdo segue nova tentativa conforme a regra. O servidor mantém a reserva aplicável na base e distingue solicitação registada de encomenda confirmada pela loja. | Enviar a mesma tentativa duas vezes e contar um pedido. Após simular resposta perdida, repetir e obter a referência original. A mensagem aberta não altera o estado para confirmado ou pago. |
+| RF-MVP-13 | Após confirmação do backend, apresentar a referência e encaminhar para o WhatsApp da loja com a mensagem estruturada pelo servidor. Em caso de janela bloqueada ou falha externa, disponibilizar a mesma mensagem e o caminho para reabrir. A interface informa que o cliente deve enviar a mensagem e aguardar a loja. | Falha de API mantém formulário e não encaminha mensagem de pedido registado. Falha externa após o registo permite reabrir a mensagem sem gravar novamente. Verificar itens, quantidades, extras, data/hora, modalidade, morada quando aplicável, total ou taxa a combinar e referência do pedido. |
+| RF-MVP-14 | O checkout alimenta o CRM reservado à loja. Nascimento e e-mail usados para enriquecimento não integram a mensagem de WhatsApp. O visitante recebe apenas a referência e os dados da sua solicitação. | Verificar isolamento por loja, dados opcionais omitidos da mensagem e inexistência de acesso público a lista de clientes ou histórico. |
+
+## 6. Limites do sandbox e feature flags
+
+| ID | Requisito funcional | Critério de aceite |
+| --- | --- | --- |
+| RF-MVP-15 | Os módulos avançados ficam desativados por padrão em produção. A configuração do frontend esconde menu, atalhos, telas e botões e protege rotas diretas. O backend aplica o mesmo recorte para ações, dados e operações. A UI não concede autorização. Configuração ausente ou inválida mantém módulos avançados bloqueados. | Verificar menu e navegação em produção candidata. Tentar URL/hash direto e chamadas REST/RPC e API com sessão válida, inválida e de outra loja. O bloqueio ocorre antes de expor dados ou gravar. |
+| RF-MVP-16 | Preservar em sandbox o código de precificação, ingredientes/sub-receitas, encomendas/orçamentos, agenda/produção avançada, financeiro, gestão de clientes, área do cliente, automações de IA, assinaturas SaaS e demais módulos fora do recorte. Dependências internas de disponibilidade e CRM ficam acessíveis apenas pelas ações autorizadas do checkout. | Em produção candidata, a capacidade é validada e o checkout grava os próprios dados. As interfaces e ações administrativas dos módulos estão bloqueadas. Em sandbox, o módulo autorizado abre com dados isolados do ambiente de teste. |
+| RF-MVP-17 | Manter os mesmos tokens, Lato, Great Vibes, ícones, componentes de formulário, bottom sheets e espaçamentos do Figma aprovado nas telas ativas e nas futuras em sandbox. Componentes compartilhados respeitam foco, teclado, área segura, mensagens de falha e estados de gravação. | Revisar os frames correspondentes em mobile e verificar o reflow nas larguras suportadas. Testar acesso por teclado, bottom sheet e retornos sem perda de campos. |
+
+## 7. Fase 2 · Meus Pedidos em sandbox
+
+| ID | Requisito futuro | Critério de aceite futuro |
+| --- | --- | --- |
+| RF-FUT-01 | Preparar pontos de entrada no checkout e no menu para acesso sem senha por Magic Link ou OTP via e-mail ou WhatsApp. Manter entradas e emissão de códigos desligadas em produção no lançamento. | O MVP não apresenta acesso de comprador, cadastro ou envio de código. Em sandbox, o método escolhido exige verificação de posse do contacto antes de criar sessão. |
+| RF-FUT-02 | Após verificação, vincular a identidade ao cliente da própria loja e autorizar leitura do histórico das encomendas anteriores ligadas ao contacto. Tratar contactos antigos, repetidos, alterados ou partilhados conforme regra aprovada antes do lançamento da fase 2. | Com a identidade verificada, mostrar as encomendas anteriores elegíveis. Testar acesso negado a dados de outro cliente ou loja. |
+
+## 8. Questões abertas para revisão
+
+| ID | Questão | Efeito na implementação |
+| --- | --- | --- |
+| Q-001 | Qual variante da Tela 05 consolida a sacola? Qual frame fixa o formulário único e seus estados? | Associar os frames finais de sacola, formulário, erro e conclusão antes do aceite visual. |
+| Q-002 | E-mail e nascimento devem também ser pré-preenchidos neste dispositivo? Qual a política de prazo e opção de limpar os dados? | Nome, WhatsApp e morada já têm persistência definida. Delimitar os campos opcionais e a retenção antes de incluí-los no armazenamento local. |
+| Q-003 | A Tela 05 desenha seleção por item e código de desconto. A compra parcial e o cupom fazem parte de um lote posterior? | A exigência atual cobre os itens válidos da sacola. Requer decisão antes de habilitar seleção parcial ou cupom. Corrigir o valor de exemplo divergente no frame com base no cálculo canónico. |
+| Q-004 | Confirmar rótulo de entrada da equipa na Tela 01 e composição final da Tela 02. | O briefing limita login à equipa. A referência desenha criação de conta e botões Google/Apple. Retirar essas ações da variante de produção. |
+| Q-005 | Definir método inicial de acesso sem senha, verificação de contactos legados e política de vinculação/recuperação. | Afeta apenas Meus Pedidos e a liberação da fase 2. |
+| Q-006 | Confirmar se a preferência de pagamento da base aparece no novo formulário rápido. | O briefing define os campos obrigatórios e opcionais acima. Nenhuma cobrança de encomenda por gateway integra o MVP. |
+
+## 9. Base conferida e condições de publicação
+
+- Na base local, o checkout guarda o rascunho em estado React. O fluxo já valida e chama o servidor antes de encaminhar para o WhatsApp, com chave de idempotência e fallback de mensagem. O novo preenchimento por localStorage é requisito de implementação. [CartScreen](../src/pages/CartScreen.tsx) · [App](../src/App.tsx)
+- O procedimento de checkout já grava cliente e pedido na mesma transação. A migração conferida insere um cliente para cada nova tentativa válida. O reaproveitamento concorrente do contacto dentro de cada loja é uma lacuna de implementação. [Migração 20261121173213](../supabase/migrations/20261121173213_checkout_customer_birth_date.sql)
+- Rotas e módulos avançados constam no app local. A política de bloqueio integral por flag precisa ser implementada e testada em frontend, backend e caminhos diretos de dados. [App](../src/App.tsx) · [Edge Function](../supabase/functions/store-api/handler.ts)
+
+Para liberar o MVP, ligar cada requisito ativo a uma evidência em ambiente isolado, confirmar as decisões que afetam a tela e obter o aceite de Erick/Gabriela. Reaproveitar o modelo por tela no anexo para casos adicionais e para módulos futuros.
+
+## Anexo A · Modelo para detalhar uma tela
 
 ### TEL-XX — Nome da tela
 
@@ -88,42 +156,3 @@ Quem pode ler, criar, alterar ou apagar. Recurso de qual loja/conta. Confirmaç�
 **E** devem permanecer preservados os itens não envolvidos.
 
 Incluir pelo menos: caso normal, validação inválida, cancelamento, erro/repetição e permissão. Citar ID do teste quando implementado.
-
-## 5. Regras transversais que exigem decisão explícita
-
-| Tema           | O que especificar                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Navegação      | Cabeçalhos, menu, retorno, abrir página/diálogo e destino após guardar                                              |
-| Carrinho       | Nova configuração vs editar, identidade de uma linha, união de quantidades, excluir, atualização de preço e recarga |
-| Grupos/tópicos | Herança, override, min/máx, opções grátis/pagas, renomear/excluir e efeito no que já foi comprado                   |
-| Checkout       | Campos, entrega/recolha, data/hora, 48h, capacidade, taxa, copiar/registrar/enviar e falhas externas                |
-| Autenticação   | Lembrar, expirar, renovar, recuperar senha, sessão sem papel e sair                                                 |
-| Gestão         | Rascunho/publicado, ordenação, exclusão/transferência e conflitos de versão                                         |
-| Precificação   | Rendimento/unidades, custos, fórmula, arredondamento, guardar ficha vs publicar preço e importação                  |
-| Pedidos        | Estados permitidos, reserva/expiração, confirmar/concluir/cancelar e orçamento                                      |
-| Financeiro     | Sinal/saldo, recebido/estornado/despesa, editar/anular e auditoria                                                  |
-| Aparência      | Tema claro/escuro/sistema, configurações por loja, contraste e alcance de cada token                                |
-| Responsividade | Quebra/reordenação, scroll, teclado, ações fixas e área segura                                                      |
-| Dados          | Origem, atualização, histórico, exportação/remoção e acesso por loja/cliente                                        |
-| Integrações    | Serviço externo, pré-condições, custos, dados enviados, resposta/falha e repetição segura                           |
-
-## 6. Exemplo de regra a confirmar
-
-**ID:** EXEMPLO-RF-CART-01 · **Estado:** ilustrativo, sem aprovação final.  
-**Necessidade:** comprar dois bolos do mesmo produto com escolhas diferentes.  
-**Dado:** um bolo A já na sacola com uma configuração.  
-**Quando:** clicar no + da vitrine para o mesmo produto e confirmar outras escolhas.  
-**Então:** adicionar uma linha B sem substituir A.  
-**E:** o lápis de A abre somente A; preço e quantidade de B permanecem.  
-**A confirmar por Erick:** se foto/título retomam uma linha, abrem ficha nova ou pedem escolha quando há várias; o que persiste após recarregar.  
-**Frame/teste:** a preencher.
-
-## 7. Questões abertas e aprovação
-
-| ID    | Questão                                         | Impacto/telas | Quem decide      | Situação  | Decisão e data |
-| ----- | ----------------------------------------------- | ------------- | ---------------- | --------- | -------------- |
-| Q-001 | Links e versões Figma finais                    | Todas         | Erick            | Em aberto | A preencher    |
-| Q-002 | Persistência de carrinho/rascunhos após recarga | Compra/gestão | Erick e Gabriela | Em aberto | A preencher    |
-| Q-003 | Sequência e feedback final das ações            | Cada tela     | Erick            | Em aberto | A preencher    |
-
-Antes da retomada: mapa coberto; elementos e destinos descritos; dados/validações/erros definidos; divergências com Figma resolvidas; escopo futuro separado; requisitos testáveis; aprovação e versão registradas. A implementação pode seguir por lote aprovado, sem declarar o restante concluído.

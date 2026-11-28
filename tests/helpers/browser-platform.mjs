@@ -1,9 +1,9 @@
-// Browser → real Edge handler → isolated PostgreSQL. Only Auth identity is simulated.
+// Browser fixture with real Edge handler and isolated PostgreSQL. Auth and Storage are simulated.
 import assert from "node:assert/strict";
 import { createDatabase, scope } from "./database.mjs";
 import { handleGateway } from "../../server/storeGateway.ts";
 import { handleRequest } from "../../supabase/functions/store-api/handler.ts";
-export async function browserPlatform(context, origin) {
+export async function browserPlatform(context, origin, { mvp = false } = {}) {
   const db = await createDatabase(),
     sid = "11111111-1111-4111-a111-111111111111",
     uid = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
@@ -12,6 +12,46 @@ export async function browserPlatform(context, origin) {
   await db.exec(
     "update public.store_settings set settings=jsonb_set(settings,'{whatsapp}',to_jsonb('+351000000000'::text))",
   );
+  const authUsers = new Map();
+  const sessions = new Map();
+  const recoveryCodes = new Map();
+  const buyerEmail = "comprador@example.test";
+  const teamEmail = "equipa@example.test";
+  const fixturePassword = "PresenteDoceTeste2026";
+  if (mvp) {
+    await db.exec("update presente_doce_private.platform_config set sandbox_mode=false");
+    await db.query("update public.store_settings set settings=settings || $1::jsonb", [JSON.stringify({ delivery_fee_cents: null, delivery_enabled: true, daily_capacity: 100 })]);
+    await db.exec("update public.catalog_products set details=jsonb_set(details,'{referenceStep}','true') where details->>'orderMode'='cake'");
+    await db.exec("update public.catalog_products set details=jsonb_set(details,'{image}',to_jsonb('/products/'||id||'.jpg'))");
+    await db.exec("insert into public.catalog_products(store_id,id,details,published) select store_id,'pd-draft',details || jsonb_build_object('name','Bolo de teste · rascunho'),false from public.catalog_products where id='bc-1'");
+
+    const group = (title, min, max, options) => ({
+      id: crypto.randomUUID(), title, min, max,
+      options: options.map(([label, extraCents]) => ({id:crypto.randomUUID(),label,extraCents})),
+    });
+    const examples = {
+      "bc-4": {name: "Cenoura com brigadeiro", price:24.90, optionGroups:[group("Qual o tamanho do bolo?",1,1,[["Mini (800g)",0],["Pequeno (1,5kg)",1500]])]},
+      "sl-1": {optionGroups:[group("Tamanho da caixa",1,1,[["20 unidades",0]]),group("Sabores",0,2,[["Coxinha",0],["Rissole",100]])]},
+      "bt-1": {price:24.90,referenceStep:true,optionGroups:[
+        group("Qual o tamanho do seu bolo?",1,1,[["Mini (800g)",0],["Pequeno (1,5kg)",1500]]),
+        group("Qual a massa?",1,1,[["Chocolate",0],["Baunilha",100]]),
+        group("Escolha os recheios",1,2,[["Brigadeiro",0],["Morango",200],["Doce de leite",100]]),
+      ]},
+    };
+    for (const [id, details] of Object.entries(examples))
+      await db.query("update public.catalog_products set details=details || $1::jsonb where id=$2", [JSON.stringify({...details,optionGroupsMode:"product"}),id]);
+    authUsers.set(teamEmail, { id: uid, email: teamEmail, user_metadata: {}, password: fixturePassword, confirmed: true });
+    const buyer = { id: crypto.randomUUID(), email: buyerEmail, user_metadata: {}, password: fixturePassword, confirmed: true };
+    await db.query("insert into auth.users(id,email) values($1,$2)", [buyer.id, buyer.email]);
+    authUsers.set(buyerEmail, buyer);
+  }
+  function issue(user) {
+    const access = crypto.randomUUID();
+    const refresh = crypto.randomUUID();
+    sessions.set(access, user);
+    sessions.set(refresh, user);
+    return Response.json({ access_token: access, refresh_token: refresh, expires_in: 3600 });
+  }
   const productRows = (
     await db.query(
       "select to_jsonb(p) d from public.catalog_products p order by display_order nulls last,created_at,id",
@@ -22,6 +62,8 @@ export async function browserPlatform(context, origin) {
   const errors = [];
   let account = { id: uid, email: "fixture@example.test", user_metadata: {} };
   const images = new Map();
+  const uploadPermits = new Map();
+  const readPermits = new Map();
   let queue = Promise.resolve();
   function serial(fn) {
     const next = queue.then(fn);
@@ -33,22 +75,105 @@ export async function browserPlatform(context, origin) {
       p = u.pathname,
       h = new Headers(init.headers),
       auth = (h.get("Authorization") || "").replace("Bearer ", "");
+    const identity = mvp ? sessions.get(auth) : auth === token ? account : undefined;
+    if (p.startsWith("/storage/v1/object/") && p.includes("/order-references/")) {
+      const path = p.split("/order-references/")[1];
+      const secret = u.searchParams.get("token");
+      if (p.includes("/upload/sign/") && init.method === "PUT") {
+        const bytes = init.body;
+        if (uploadPermits.get(path) !== secret || images.has(path) ||
+            !["image/jpeg", "image/png", "image/webp"].includes(h.get("content-type")) ||
+            !bytes?.length || bytes.length > 2097152) return Response.json({}, { status: 403 });
+        images.set(path, {bytes, type: h.get("content-type")});
+        return Response.json({ Key: path });
+      }
+      if (p.includes("/object/sign/") && init.method === "GET" && readPermits.get(path) === secret && images.has(path)) {
+        const image = images.get(path);
+        return new Response(image.bytes, { headers: { "Content-Type": image.type } });
+      }
+      if (auth !== service) return Response.json({}, { status: 403 });
+      if (p.includes("/upload/sign/")) {
+        const permit = crypto.randomUUID();
+        uploadPermits.set(path, permit);
+        return Response.json({ token: permit });
+      }
+      if (p.includes("/object/sign/") && images.has(path)) {
+        const permit = crypto.randomUUID();
+        readPermits.set(path, permit);
+        return Response.json({ signedURL: "/object/sign/order-references/" + path + "?token=" + permit });
+      }
+      if (p.includes("/authenticated/") && images.has(path)) {
+        const image = images.get(path);
+        return new Response(image.bytes, { headers: { "Content-Type": image.type } });
+      }
+      return Response.json({}, { status: 404 });
+    }
+    if (mvp && p.startsWith("/auth/v1/")) {
+      const data = init.body ? JSON.parse(init.body) : {};
+      const email = typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
+      const user = authUsers.get(email);
+      const fail = (message, status = 400) => Response.json({ msg: message }, { status });
+      if (p === "/auth/v1/signup") {
+        if (!email.endsWith("@example.test")) return fail("Use um e-mail fictício @example.test.");
+        if (!user) {
+          const created = { id: crypto.randomUUID(), email, user_metadata: {}, password: data.password, confirmed: false };
+          await serial(async () => {
+            await db.exec("reset role");
+            await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,null)", [created.id,email]);
+          });
+          authUsers.set(email, created);
+        }
+        return Response.json({ user: { email } });
+      }
+      if (p === "/auth/v1/resend") return Response.json({});
+      if (p === "/auth/v1/recover") {
+        if (user) recoveryCodes.set(email, { expires: Date.now() + 600000 });
+        return Response.json({});
+      }
+      if (p === "/auth/v1/verify") {
+        if (!user) return fail("Código inválido ou expirado.");
+        if (data.type === "recovery") {
+          if (data.token !== "731420" || (recoveryCodes.get(email)?.expires ?? 0) < Date.now())
+            return fail("Código inválido ou expirado.");
+          recoveryCodes.delete(email);
+        } else {
+          if (data.token !== "412638" || user.confirmed) return fail("Código inválido ou expirado.");
+          user.confirmed = true;
+        }
+        return issue(user);
+      }
+      if (p === "/auth/v1/token") {
+        let valid = user;
+        if (u.searchParams.get("grant_type") === "refresh_token") valid = sessions.get(data.refresh_token);
+        else if (valid?.password !== data.password || !valid.confirmed) valid = undefined;
+        return valid ? issue(valid) : fail("Credenciais inválidas.");
+      }
+      if (p === "/auth/v1/logout") {
+        sessions.delete(auth);
+        return Response.json({});
+      }
+      if (p === "/auth/v1/user") {
+        if (!identity) return fail("Sessão inválida.", 401);
+        if (init.method === "PUT") {
+          if (typeof data.password === "string") identity.password = data.password;
+          if (data.data) identity.user_metadata = { ...identity.user_metadata, ...data.data };
+        }
+        return Response.json({ id: identity.id, email: identity.email, user_metadata: identity.user_metadata });
+      }
+    }
     if (p === "/auth/v1/user")
-      return Response.json(
-        auth === token ? account : { message: "Unauthorized" },
-        { status: auth === token ? 200 : 401 },
-      );
+      return Response.json(identity || { message: "Unauthorized" }, { status: identity ? 200 : 401 });
     return serial(async () => {
       try {
         const role =
           auth === service
             ? "service_role"
-            : auth === token
+            : identity
               ? "authenticated"
               : "anon";
         await scope(
           db,
-          auth === token ? uid : "",
+          identity?.id || "",
           h.get("x-store-id") || sid,
           role,
         );
@@ -75,6 +200,7 @@ export async function browserPlatform(context, origin) {
             "delete_catalog_category",
           ];
           assert.ok(allowed.includes(fn), "Unexpected RPC " + fn);
+          assert.ok(Object.keys(body).every((key) => /^p_[a-z_]+$/.test(key)), "Invalid RPC field");
           const args = Object.keys(body),
             values = args.map((k) =>
               /p_(expected_)?(product|category)_ids/.test(k)
@@ -114,6 +240,9 @@ export async function browserPlatform(context, origin) {
             "customers",
             "ingredients",
             "order_items",
+            "orders",
+            "finance_entries",
+            "calendar_blocks",
           ].includes(table),
           "Unexpected table " + table,
         );
@@ -125,6 +254,7 @@ export async function browserPlatform(context, origin) {
           "slug",
           "store_id",
           "order_id",
+          "idempotency_key",
           "revision",
         ])
           if (u.searchParams.has(name)) {
@@ -237,7 +367,7 @@ export async function browserPlatform(context, origin) {
         errors.push(p + ": " + e.message);
         return Response.json(
           { code: e.code || "P0001", message: e.message },
-          { status: e.code === "42501" ? 403 : 400 },
+          { status: e.code === "42501" ? 403 : e.code === "PT409" ? 409 : 400 },
         );
       }
     });
@@ -248,6 +378,7 @@ export async function browserPlatform(context, origin) {
       p = u.pathname;
     if (
       !u.hostname.endsWith(".supabase.co") &&
+      !(mvp && u.origin === origin && /^\/(auth|rest|functions|storage)\/v1\//.test(p)) &&
       !(u.origin === origin && p === "/api/store")
     ) {
       if (u.origin === origin || ["data:", "blob:"].includes(u.protocol))
@@ -256,7 +387,7 @@ export async function browserPlatform(context, origin) {
         return route.continue();
       return route.abort();
     }
-    if (
+    if (!mvp &&
       /^\/storage\/v1\/object\/(catalog-images|account-avatars)\//.test(p) &&
       req.method() === "POST"
     ) {
@@ -293,7 +424,7 @@ export async function browserPlatform(context, origin) {
         return route.fulfill({ status: 403, json: { message: e.message } });
       }
     }
-    if (req.resourceType() === "image" && req.method() === "GET") {
+    if (!p.includes("/order-references/") && req.resourceType() === "image" && req.method() === "GET") {
       const stored = images.get(p.split("/object/public/")[1]);
       if (stored)
         return route.fulfill({
@@ -318,7 +449,7 @@ export async function browserPlatform(context, origin) {
       images.delete("account-avatars/" + name);
       return route.fulfill({ status: 200, json: {} });
     }
-    if (p === "/auth/v1/user" && req.method() === "PUT") {
+    if (!mvp && p === "/auth/v1/user" && req.method() === "PUT") {
       const body = JSON.parse(req.postData());
       assert.deepEqual(Object.keys(body), ["data"]);
       assert.ok(
@@ -334,13 +465,13 @@ export async function browserPlatform(context, origin) {
       return route.fulfill({ status: 200, json: account });
     }
     let response;
-    if (p === "/auth/v1/token")
+    if (!mvp && p === "/auth/v1/token")
       response = Response.json({
         access_token: token,
         refresh_token: "isolated-refresh",
         expires_in: 3600,
       });
-    else if (p === "/auth/v1/logout") response = Response.json({});
+    else if (!mvp && p === "/auth/v1/logout") response = Response.json({});
     else if (p === "/functions/v1/store-api" || p === "/api/store") {
       const request = new Request(origin + "/api/store", {
         method: req.method(),
@@ -356,7 +487,7 @@ export async function browserPlatform(context, origin) {
         async (url, init) =>
           handleRequest(
             new Request(url, init),
-            { url: "https://fixture.supabase.co", serviceKey: service },
+            { url: "https://fixture.supabase.co", serviceKey: service, sandboxMode: !mvp },
             provider,
           ),
       );
@@ -364,9 +495,13 @@ export async function browserPlatform(context, origin) {
       response = await provider(req.url(), {
         method: req.method(),
         headers: req.headers(),
-        body: req.postData(),
+        body: req.method() === "PUT" && p.includes("order-references") ? req.postDataBuffer() : req.postData(),
       });
-    const body = await response.text();
+    if (p.includes("/order-references/") && response.headers.get("Content-Type")?.startsWith("image/"))
+      return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
+    let body = await response.text();
+    if (mvp && p === "/functions/v1/store-api" && body.includes("/object/sign/order-references/"))
+      body = body.replace("https://fixture.supabase.co/storage", origin + "/storage");
     if (response.status >= 400) errors.push(body);
     return route.fulfill({
       status: response.status,

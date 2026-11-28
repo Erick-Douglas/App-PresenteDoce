@@ -13,6 +13,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { exposesView, sandboxMode } from "../features/platform/exposure";
 import type { View } from "../config/types";
 export const managementLinks: {
   view: View;
@@ -58,7 +59,7 @@ export function ManagementNav({
         </button>
         {!preview && (
           <nav>
-            {managementLinks.map(({ view, label, icon: Icon }) => (
+            {managementLinks.filter(({ view }) => exposesView(view)).map(({ view, label, icon: Icon }) => (
               <button
                 key={view}
                 disabled={
@@ -84,7 +85,7 @@ export function ManagementNav({
           <>
             {managementLinks
               .filter((l) =>
-                ["home", "agenda", "customers", "finance"].includes(l.view),
+                (sandboxMode ? ["home", "agenda", "customers", "finance"] : ["home", "orders"]).includes(l.view),
               )
               .map(({ view, label, icon: Icon }) => (
                 <button

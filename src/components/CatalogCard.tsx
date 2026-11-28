@@ -1,3 +1,4 @@
+import { flushSync as openProductImmediately } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { hasPurchaseOptions } from "../features/products/options";
@@ -6,6 +7,7 @@ import { currencySymbol } from "../features/checkout/order";
 import { LiveProductStock } from "../features/platform/LiveEditing";
 import { useStore } from "../features/platform/StoreProvider";
 import { formatCatalogPrice } from "../features/products/catalogFields";
+import { ProductCard, ProductCardImage } from "./ProductCard";
 import { ProductEditButton } from "./ProductEditButton";
 
 interface CatalogCardProps {
@@ -45,28 +47,36 @@ export function CatalogCard({
   const cartAction = needsOptions ? "Personalizar " : "Adicionar ao carrinho ";
 
   return (
-    <article className="ui-card group relative flex min-w-0 flex-col overflow-hidden transition-shadow hover:shadow-md">
+    <ProductCard variant={onEdit ? "live" : "catalog"}>
       <ProductEditButton product={product} onEdit={onEdit} overlay />
       <h3 className="type-label">
         <button
           type="button"
-          onClick={() => onOpen(product)}
+          data-card-id={product.id}
+          onClick={(event) => {
+            const image = event.currentTarget.querySelector("img");
+            if (!image || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              onOpen(product);
+              return;
+            }
+            image.style.viewTransitionName = "product-feature";
+            const transition = document.startViewTransition(() => {
+              image.style.viewTransitionName = "";
+              // Flush the route before the browser reads the after snapshot.
+              openProductImmediately(() => onOpen(product));
+            });
+            void transition.finished.catch(() => { image.style.viewTransitionName = ""; });
+          }}
           className="block w-full break-words text-left hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
-          <span className="block aspect-[4/3] w-full overflow-hidden bg-muted-fill">
-            <img
-              src={product.image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
-              referrerPolicy="no-referrer"
-            />
+          <span className="block aspect-[4/3] relative w-full overflow-hidden bg-muted-fill">
+            <ProductCardImage src={product.image} />
+            {onEdit && <span className="product-publication" data-published={product.published !== false}>{product.published === false ? "Rascunho" : "Publicado"}</span>}
           </span>
-          <span className="block px-3 pt-3 sm:px-4">{product.name}</span>
+          <span className="block px-2 pt-2 sm:px-4">{product.name}</span>
         </button>
       </h3>
-      <div className="flex-1 px-3 sm:px-4">
+      <div className="flex-1 px-2 sm:px-4">
         {ready && (
           <p
             className="availability-tag mt-2"
@@ -78,10 +88,10 @@ export function CatalogCard({
           </p>
         )}
         <p className="mt-1 line-clamp-2 text-xs text-muted">
-          {product.description}
+          {product.category}
         </p>
       </div>
-      <div className="flex min-h-13 items-center justify-between gap-1 px-3 sm:px-4">
+      <div className="flex min-h-13 items-center justify-between gap-1 px-2 sm:px-4">
         <span className="type-price leading-tight text-on-surface">
           {product.configuravel && (
             <span className="block text-xs font-normal text-muted">
@@ -96,6 +106,7 @@ export function CatalogCard({
         <button
           type="button"
           onClick={buy}
+          disabled={product.published === false}
           aria-label={cartAction + product.name}
           className="product-buy"
           data-active={inCart}
@@ -111,10 +122,10 @@ export function CatalogCard({
         </button>
       </div>
       {onEdit && (
-        <div className="catalog-live-row border-t border-muted-fill px-3 sm:px-4">
+        <div className="catalog-live-row border-t border-muted-fill px-2 sm:px-4">
           <LiveProductStock product={product} />
         </div>
       )}
-    </article>
+    </ProductCard>
   );
 }

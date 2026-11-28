@@ -3,7 +3,7 @@
 **21/11/2026 · Base funcional e79ff700 · Estado: inventário para levantamento, não design aprovado.**  
 [PRD](PRD.md) · [Briefing](BRIEFING-FIGMA.md) · [Modelo SRS](SRS.md)
 
-Os IDs TEL/INT/CTX são referências de documentação; não mudam o roteamento do app. O próximo agente deve conservar esses IDs nos frames e preencher os links Figma. **Figma de trabalho: ainda não criado.**
+Os IDs TEL/INT/CTX preservam a rastreabilidade da base. A numeração Tela 01–05 de lançamento segue o arquivo UI-App-Confeit. Para o recorte vigente, links dos frames e equivalência com os IDs históricos, consultar a [SRS do MVP](SRS.md#1-escopo-e-rastreabilidade). O inventário abaixo inclui módulos que ficam em sandbox.
 
 ## 1. Vistas existentes
 
