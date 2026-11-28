@@ -622,6 +622,8 @@ export async function handleRequest(
                   )
                   .join(", "),
             ),
+            item.configuration?.references?.text && "Detalhes da referência: " + item.configuration.references.text,
+            item.configuration?.references?.photos?.length && "Referências: " + item.configuration.references.photos.length + (item.configuration.references.photos.length === 1 ? " foto anexada ao pedido" : " fotos anexadas ao pedido"),
             ...Object.entries(item.configuration || {})
               .filter(([k]) => !["selections", "option_labels", "references"].includes(k))
               .map(
@@ -632,29 +634,26 @@ export async function handleRequest(
               ),
           ]
             .filter(Boolean)
-            .join(" · "),
+            .join("\n"),
       );
       const message = [
-        "*" + config.store.name + "*",
-        "Solicitação #" + saved.reference,
-        ...lines,
-        "Data: " +
-          payload.delivery_date +
-          (payload.delivery_time ? " às " + payload.delivery_time : ""),
-        "Receção: " +
-          (payload.fulfillment === "pickup" ? "Recolha" : "Entrega"),
-        "Cliente: " + payload.customer.name,
-        "Telefone: " + payload.customer.phone,
-        payload.customer.address ? "Morada: " + payload.customer.address : "",
-        (saved.delivery_pending
-          ? "Subtotal (entrega a confirmar): "
-          : "Total validado: ") + fmt(saved.total_cents),
-        saved.delivery_pending ? "Taxa de entrega: A combinar" : "",
-        "Sinal previsto: " + fmt(saved.deposit_cents),
+        "*" + config.store.name + "*\nSolicitação #" + saved.reference,
+        "*Produtos*\n" + lines.join("\n\n"),
+        [
+          "*Entrega ou recolha*",
+          "Data: " + payload.delivery_date + (payload.delivery_time ? " às " + payload.delivery_time : ""),
+          "Receção: " + (payload.fulfillment === "pickup" ? "Recolha" : "Entrega"),
+          payload.customer.address ? "Morada: " + payload.customer.address : "",
+        ].filter(Boolean).join("\n"),
+        "*Cliente*\n" + payload.customer.name + "\nTelefone: " + payload.customer.phone,
+        [
+          "*Valores*",
+          (saved.delivery_pending ? "Subtotal (entrega a confirmar): " : "Total validado: ") + fmt(saved.total_cents),
+          saved.delivery_pending ? "Taxa de entrega: A combinar" : "",
+          "Sinal previsto: " + fmt(saved.deposit_cents),
+        ].filter(Boolean).join("\n"),
         "Aguardo confirmação da confeitaria.",
-      ]
-        .filter(Boolean)
-        .join("\n");
+      ].join("\n\n");
       return reply({
         order: saved,
         message,

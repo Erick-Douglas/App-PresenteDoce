@@ -37,13 +37,14 @@ export function HomeScreen({
   ...actions
 }: HomeScreenProps) {
   const current =
-    selection === "" || selection === null
+    search.trim() || selection === "" || selection === null
       ? undefined
       : (categories.find(
           (category) => (category.id ?? category.name) === selection,
         ) ?? categories[0]);
   const results = filterCatalog(products, current, "", search);
   function chooseCategory(id: string) {
+    onSearch("");
     onSelect(id);
   }
   const groups = new Map<string, Product[]>();
@@ -84,6 +85,13 @@ export function HomeScreen({
             <span className="sr-only">O que você procura?</span>
             <input
               type="search"
+              enterKeyHint="search"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+              }}
               value={search}
               onChange={(event) => onSearch(event.target.value)}
               placeholder="O que você procura?"
@@ -135,7 +143,11 @@ export function HomeScreen({
         <section aria-label="Produtos" className="catalog-sections">
           <p
             role="status"
-            className={results.length ? "sr-only" : "py-6 text-sm text-muted"}
+            className={
+              search.trim() || !results.length
+                ? "py-2 text-sm text-muted"
+                : "sr-only"
+            }
           >
             {results.length
               ? results.length +

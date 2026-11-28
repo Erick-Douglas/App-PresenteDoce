@@ -244,13 +244,11 @@ try {
   await role(custom, /Brigadeiro/).click();
   assert.equal(await role(custom, /Doce de leite/).isEnabled(), true);
   await role(custom, "Avançar").click();
-  await custom
-    .getByLabel("Adicionar foto 1")
-    .setInputFiles({
-      name: "invalido.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("fixture"),
-    });
+  await custom.getByLabel("Adicionar foto 1").setInputFiles({
+    name: "invalido.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("fixture"),
+  });
   await custom
     .getByRole("alert")
     .filter({ hasText: /JPEG, PNG/ })
@@ -263,11 +261,46 @@ try {
     .getByLabel("Adicionar foto 1")
     .setInputFiles({ name: "teste.png", mimeType: "image/png", buffer: png });
   await role(custom, "Remover foto 1").waitFor();
+  assert.ok(
+    await custom
+      .getByAltText("Foto de referência 1")
+      .evaluate((im) => im.decode().then(() => im.naturalWidth > 0)),
+  );
+  const oldPreview = await custom
+    .getByAltText("Foto de referência 1")
+    .getAttribute("src");
+  const replacement = await custom.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 80;
+    canvas.height = 60;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#9b6fa8";
+    ctx.fillRect(0, 0, 80, 60);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await custom
+    .getByLabel("Substituir foto 1")
+    .setInputFiles({
+      name: "nova-referencia.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(replacement, "base64"),
+    });
+  await custom.waitForFunction(
+    (before) =>
+      document
+        .querySelector(".reference-photo-picker img")
+        ?.getAttribute("src") !== before,
+    oldPreview,
+  );
+  await shot(custom, "ref-miniatura");
   await custom
     .getByLabel("Adicionar foto 2")
     .setInputFiles({ name: "teste2.png", mimeType: "image/png", buffer: png });
   await role(custom, "Remover foto 2").waitFor();
   await role(custom, "Remover foto 2").click();
+  await custom
+    .getByLabel(/Detalhes da referência/)
+    .fill("Tema jardim, cor lilás. Nome: Maria.");
   await role(custom, "Avançar").click();
   await custom
     .getByRole("heading", { name: "Basta conferir e confirmar!" })
@@ -275,12 +308,94 @@ try {
   await role(custom, "Etapa anterior").click();
   await role(custom, "Remover foto 1").waitFor();
   await role(custom, "Avançar").click();
-  await shot(custom, "direct-confirmacao");
-  await role(custom, "Confirmar").click();
+  const summary = custom.locator(".choices-summary");
+  await summary
+    .getByText("Tema jardim, cor lilás. Nome: Maria.", { exact: true })
+    .waitFor();
+  await summary.getByText("1 foto anexada", { exact: true }).waitFor();
+  assert.ok(
+    await summary
+      .getByAltText("Foto de referência 1")
+      .evaluate((im) => im.decode().then(() => im.naturalWidth > 0)),
+  );
+  await shot(custom, "ref-confirmacao");
+  await role(custom, "Confirmar").evaluate((button) => {
+    button.click();
+    button.click();
+  });
+  await custom
+    .getByText("Adicionado ao seu carrinho", { exact: true })
+    .waitFor();
+  assert.equal(
+    await custom.locator(".detail-cart-confirmation svg").count(),
+    1,
+  );
+  assert.ok(custom.url().includes("product-details"));
+  await shot(custom, "ref-adicionado");
+  await custom.locator(".catalog-grid").first().waitFor();
   await openBag(custom);
+  await custom
+    .locator(".checkout-items")
+    .getByText("Tema jardim, cor lilás. Nome: Maria.", { exact: true })
+    .waitFor();
+  assert.ok(
+    await custom
+      .locator(".checkout-items")
+      .getByAltText("Foto de referência 1")
+      .evaluate((im) => im.decode().then(() => im.naturalWidth > 0)),
+  );
+  // Reload retains private local thumbnails and text without public Storage access.
+  await custom.reload();
+  await custom
+    .locator(".checkout-items")
+    .getByText("Tema jardim, cor lilás. Nome: Maria.", { exact: true })
+    .waitFor();
+  assert.ok(
+    await custom
+      .locator(".checkout-items")
+      .getByAltText("Foto de referência 1")
+      .evaluate((im) => im.decode().then(() => im.naturalWidth > 0)),
+  );
+  assert.equal(await custom.locator(".checkout-items>li").count(), 1);
+  await role(custom, "Editar Bolo Temático Personalizado").click();
+  for (let step = 0; step < 3; step++) await role(custom, "Avançar").click();
+  assert.equal(
+    await custom.getByLabel(/Detalhes da referência/).inputValue(),
+    "Tema jardim, cor lilás. Nome: Maria.",
+  );
+  assert.ok(
+    await custom
+      .getByAltText("Foto de referência 1")
+      .evaluate((im) => im.decode().then(() => im.naturalWidth > 0)),
+  );
+  await role(custom, "Avançar").click();
+  await role(custom, "Confirmar").click();
+  await custom
+    .getByText("Atualizado no seu carrinho", { exact: true })
+    .waitFor();
+  await custom
+    .getByRole("heading", { name: "Carrinho", exact: true })
+    .waitFor();
+  assert.equal(await custom.locator(".checkout-items>li").count(), 1);
   await fill(custom, "Personalização Fixture", "+351000000333");
   await role(custom, "Finalizar pedido").click();
   const personalized = await receipt(custom);
+  const whatsAppText = new URL(custom.url()).searchParams.get("text");
+  assert.ok(
+    whatsAppText.includes(
+      "Detalhes da referência: Tema jardim, cor lilás. Nome: Maria.",
+    ),
+  );
+  assert.ok(whatsAppText.includes("Referências: 1 foto anexada ao pedido"));
+  for (const section of [
+    "Produtos",
+    "Entrega ou recolha",
+    "Cliente",
+    "Valores",
+  ])
+    assert.ok(whatsAppText.includes("\n\n*" + section + "*\n"));
+  assert.ok(!whatsAppText.includes("order-references/"));
+  assert.ok(!whatsAppText.includes("data:image"));
   const team = await newPage();
   await team.goto(origin + "/admin");
   await enter(team, "equipa@example.test");
@@ -291,6 +406,11 @@ try {
     await role(team, new RegExp("#" + reference + " ·")).click();
     await team.getByRole("heading", { name: "Pedido #" + reference }).waitFor();
   }
+  await team
+    .getByText("Referência · Tema jardim, cor lilás. Nome: Maria.", {
+      exact: true,
+    })
+    .waitFor();
   await role(team, "Abrir foto 1").click();
   assert.ok(
     await team

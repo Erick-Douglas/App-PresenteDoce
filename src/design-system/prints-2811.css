@@ -1597,9 +1597,9 @@ body {
   font-size: 23px;
 }
 .mvp-product-detail .detail-description p {
-  height: 128px;
-  min-height: 128px;
-  max-height: 128px;
+  height: 104px;
+  min-height: 104px;
+  max-height: 104px;
   padding: 12px;
   overflow-y: auto;
   overscroll-behavior-y: auto;
@@ -1671,5 +1671,115 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .floating-cart .cart-summary {
     transition: none;
+  }
+}
+
+/* Reference details stay with their product; local thumbnails never expose private paths. */
+.reference-photo-picker {
+  overflow: hidden;
+}
+.reference-photo-picker > img {
+  width: 100%;
+  height: 88px;
+  object-fit: cover;
+  display: block;
+}
+.reference-photo-fallback {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 8px;
+}
+.reference-details-label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.reference-details-label > span {
+  color: var(--pd-color-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.reference-details-label textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px solid var(--pd-color-border-strong);
+  border-radius: 10px;
+  background: var(--pd-color-surface);
+  color: var(--pd-color-ink);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+.reference-summary {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  min-width: 0;
+}
+.reference-summary-title {
+  font-weight: 600;
+}
+.reference-summary-details {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reference-summary-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reference-summary-photos > img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.reference-summary-photos > .reference-photo-fallback {
+  max-width: 90px;
+  border: 1px solid var(--pd-color-border-strong);
+  border-radius: 8px;
+}
+.mvp-product-detail[data-confirmed="true"] > :not(.detail-cart-confirmation) {
+  pointer-events: none;
+}
+.detail-cart-confirmation {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(30, 20, 20, 0.12);
+}
+.detail-cart-confirmation > div {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 320px;
+  padding: 24px;
+  text-align: center;
+  border: 1px solid var(--pd-color-border-strong);
+  border-radius: 18px;
+  color: var(--pd-color-ink);
+  background: var(--pd-color-surface);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+.detail-cart-confirmation svg {
+  color: var(--pd-color-success);
+}
+/* iOS focus must not zoom text fields; preserve user pinch zoom. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea,
+  .store-masthead .home-search input,
+  .account-form input,
+  .login-input input {
+    font-size: 16px;
   }
 }
