@@ -28,7 +28,7 @@ export function ProductChoices({
   selections: Selections;
   onChange: (next: Selections) => void;
   referenceStep?: ReactNode;
-  referenceSummary?: string;
+  referenceSummary?: ReactNode;
   canConfirm?: boolean;
   onConfirm?: () => void;
   busy?: boolean;
@@ -120,7 +120,7 @@ export function ProductChoices({
           <h2 ref={heading} tabIndex={-1} className="type-section">
             {summary
               ? "Basta conferir e confirmar!"
-              : group?.title || "Referências"}
+              : group?.title || "Deseja adicionar referência?"}
           </h2>
           {
             <div className="step-navigation">
@@ -168,7 +168,7 @@ export function ProductChoices({
                 {entry.options.map((option) => option.label).join(", ")}
               </p>
             ))}
-            {referenceSummary && <p>{referenceSummary}</p>}
+            {referenceSummary}
             {totalPrice !== undefined && (
               <strong className="choices-summary-total">
                 {formatEuros(totalPrice)}

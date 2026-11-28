@@ -148,6 +148,48 @@ try {
       await page.locator("#home-greeting").waitFor();
       assert.equal((await page.locator(".catalog-grid").count()) > 0, true);
     }
+    // A search covers the whole storefront even after selecting another category.
+    const rail = page.getByRole("group", { name: "Filtrar por categoria" });
+    await rail
+      .getByRole("button", { name: "Brigadeiros", exact: true })
+      .click();
+    const search = page.getByRole("searchbox", { name: "O que você procura?" });
+    await search.fill("BOLO");
+    assert.ok((await page.locator('[data-card-id="bt-1"]').count()) > 0);
+    await search.fill("tematico");
+    assert.ok((await page.locator('[data-card-id="bt-1"]').count()) > 0);
+    if (width < 768)
+      assert.equal(
+        await search.evaluate((el) => getComputedStyle(el).fontSize),
+        "16px",
+      );
+    await search.focus();
+    await search.press("Enter");
+    assert.equal(
+      await search.evaluate((el) => document.activeElement === el),
+      false,
+    );
+    await search.fill("produto-inexistente-123");
+    assert.equal(await page.locator("[data-card-id]").count(), 0);
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Nenhum produto encontrado." })
+      .waitFor();
+    await search.fill("bolo");
+    await rail.getByRole("button", { name: "Todos", exact: true }).click();
+    assert.equal(await search.inputValue(), "");
+    await role(page, "Entrar na conta").click();
+    const login = page.getByRole("dialog", { name: "Login", exact: true });
+    await login.waitFor();
+    if (width < 768)
+      for (const type of ["email", "password"])
+        assert.equal(
+          await login
+            .locator('input[type="' + type + '"]')
+            .evaluate((el) => getComputedStyle(el).fontSize),
+          "16px",
+        );
+    await page.getByRole("button", { name: "Fechar", exact: true }).click();
     await page
       .locator('button[aria-label^="Adicionar ao carrinho"]')
       .first()
@@ -203,14 +245,14 @@ try {
       .querySelector(".detail-description p")
       .getBoundingClientRect().height,
     descriptionOverflow:
-      document.querySelector(".detail-description p").scrollHeight > 128,
+      document.querySelector(".detail-description p").scrollHeight > 104,
     headerPosition: getComputedStyle(document.querySelector(".page-toolbar"))
       .position,
   }));
   assert.equal(geometry.photo.width, 280);
   assert.equal(geometry.photo.height, 250);
   assert.ok(geometry.panel < 410);
-  assert.equal(geometry.description, 128);
+  assert.equal(geometry.description, 104);
   assert.equal(geometry.descriptionOverflow, true);
   assert.equal(geometry.headerPosition, "static");
   await page.evaluate(() => window.scrollTo(0, 220));
@@ -226,7 +268,7 @@ try {
   await role(page, /Brigadeiro/).click();
   await role(page, "Avançar").click();
   await page.getByLabel("Adicionar foto 1").setInputFiles([]);
-  assert.equal(await page.locator("textarea").count(), 0);
+  assert.equal(await page.getByLabel(/Detalhes da referência/).count(), 1);
   await role(page, "Avançar").click();
   await role(page, "Confirmar").click();
   await page.locator(".home-search input").fill("");
@@ -308,7 +350,7 @@ try {
     await page
       .locator(".detail-description p")
       .evaluate((el) => el.getBoundingClientRect().height),
-    128,
+    104,
   );
   assert.equal(await page.locator(".mvp-steps").count(), 0);
   await role(page, "Adicionar").click();
@@ -338,10 +380,12 @@ try {
   console.log(
     JSON.stringify({
       metrics,
+      search:
+        "global across category, accent-insensitive, empty state, Enter dismisses keyboard; search/login 16px on mobile",
       geometry,
       checkout:
         "direct save -> intercepted WhatsApp; no account or receipt actions; retry reuses reference; new visit begins new basket",
-      description: "128px for simple/customized, long text scrollable",
+      description: "104px for simple/customized, long text scrollable",
       reservedRoutes: "welcome/saved -> storefront",
       pageErrors: pageErrors.length,
     }),

@@ -119,3 +119,8 @@ O aceite do lançamento cobre as Telas 01–05, as variantes públicas e Live Mo
 ### Decisão de Erick · compra direta e vitrine inicial · 28/11/2026
 
 [Contrato vigente](COMPRA-DIRETA-2811.md). Entrada raiz diretamente na vitrine, sem Welcome. Checkout sem pergunta de conta e sem ações de recibo: gravar e abrir WhatsApp na mesma aba, persistindo tentativa/referência e prevenindo duplicação. Voltar à vitrine após confirmação prepara uma compra nova. Ficha com cabeçalho normal, painel compacto e foto preservada; descrição 128 px, sem banner de edição. Sacola 196 px após adicionar, recolhida a 80 px após interação. Favoritos, perfil/aparência e instalação ficam ocultos no menu; os recursos futuros permanecem preservados. Cadastro público segue desativado. Esta decisão substitui os trechos correspondentes da PR #33, sem mudar a política de prazo ou o banco.
+
+
+### 28/11/2026 · Referências, confirmação e busca
+
+Decisão de Erick: card opcional de referências com fotos/miniaturas e detalhes de tema/cores/observações, resumo completo; check antes do retorno após confirmar; descrição uniforme de 104 px; mensagem WhatsApp por blocos. Busca cobre todo o catálogo independentemente da categoria, com campos de busca/login a 16 px no mobile e zoom manual preservado. [Contrato e critérios](REFERENCIAS-E-BUSCA-2811.md) substituem os trechos correspondentes da compra direta. Fotos privadas e checkout direto preservados; nenhuma migração/cadastro ativado.

@@ -1,3 +1,4 @@
+import { ReferenceSummary } from "../components/ReferenceSummary";
 import { PageHeader } from "../components/PageHeader";
 import { selectedSummary } from "../features/products/options";
 import { ProductCard, ProductCardImage } from "../components/ProductCard";
@@ -503,6 +504,9 @@ export function CartScreen({
                               {g.options.map((o) => o.label).join(", ")}
                             </p>
                           ))
+                        )}
+                        {item.references && (
+                          <ReferenceSummary value={item.references} />
                         )}
                       </div>
                       <div className="checkout-item-actions">

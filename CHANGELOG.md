@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-28 · Referências e busca
+
+- Fotos de referência com miniaturas locais, detalhes opcionais e resumo completo na ficha/sacola/finalização.
+- Confirmação com check antes de voltar; proteção contra duplo clique.
+- WhatsApp com grupos espaçados e detalhes/contagem de fotos; originais permanecem privados.
+- Descrição de 104 px; busca global entre categorias e fonte de campos mobile em 16 px.
+- Contrato: docs/REFERENCIAS-E-BUSCA-2811.md.
+
 ## 28/11/2026 · Compra direta e vitrine inicial
 
 - Entrada na vitrine; Welcome e Favoritos reservados. Menu sem perfil/aparência ou instalação.

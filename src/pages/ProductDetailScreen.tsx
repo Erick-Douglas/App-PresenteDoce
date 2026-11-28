@@ -1,5 +1,6 @@
 import { PageHeader } from "../components/PageHeader";
 import { ProductCard, ProductCardImage } from "../components/ProductCard";
+import { ReferenceSummary } from "../components/ReferenceSummary";
 import { ReferenceStep } from "../components/ReferenceStep";
 import type { OrderReferences } from "../config/types";
 import { ProductChoices } from "../components/ProductChoices";
@@ -10,7 +11,7 @@ import {
   type Selections,
 } from "../features/products/options";
 import { motion } from "framer-motion";
-import { Minus, Plus } from "lucide-react";
+import { CheckCircle2, Minus, Plus } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { ProductEditButton } from "../components/ProductEditButton";
 import { THEMED_CAKE_SIZES } from "../config/constants";
@@ -124,6 +125,14 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       : [];
   };
   const [referenceBusy, setReferenceBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const confirming = React.useRef(false);
+  const returnTimer = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(returnTimer.current), []);
+  function confirmAndReturn() {
+    setConfirmed(true);
+    returnTimer.current = window.setTimeout(onBack, 900);
+  }
   const [references, setReferences] = useState<OrderReferences>(
     () =>
       editingItem?.references ?? {
@@ -315,7 +324,8 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       ? references
       : undefined;
   const handleAdd = () => {
-    if (!canAdd || referenceBusy) return;
+    if (!canAdd || referenceBusy || confirming.current) return;
+    confirming.current = true;
     if (hasGeneric) {
       const next = {
         mode: "preorder" as const,
@@ -332,7 +342,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           next,
         );
       else onAddToCart({ ...product, price: calculatedPrice / quantity }, next);
-      onBack();
+      confirmAndReturn();
       return;
     }
     const options = hasBoxOptions
@@ -385,7 +395,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
         });
       }
     }
-    onBack();
+    confirmAndReturn();
   };
 
   return (
@@ -394,8 +404,17 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="mvp-product-detail bg-subtle"
+      data-confirmed={confirmed}
     >
-      <PageHeader title="Detalhes" onBack={onBack} onMenu={onOpenMenu} />
+      <PageHeader
+        title="Detalhes"
+        onBack={() => {
+          if (!confirmed) onBack();
+        }}
+        onMenu={() => {
+          if (!confirmed) onOpenMenu();
+        }}
+      />
       <div className="detail-sticky">
         <ProductCard variant="detail">
           <div className="detail-card-media">
@@ -455,7 +474,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
               <button
                 type="button"
                 className="ui-primary detail-add"
-                disabled={!canAdd}
+                disabled={!canAdd || confirmed}
                 onClick={handleAdd}
               >
                 {editingItem ? "Atualizar no carrinho" : "Adicionar"}
@@ -489,19 +508,32 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
               ) : undefined
             }
             referenceSummary={
-              product.referenceStep
-                ? references.text ||
-                  (references.photos.length
-                    ? references.photos.length + " foto(s) de referência"
-                    : "")
-                : undefined
+              product.referenceStep ? (
+                <ReferenceSummary value={references} />
+              ) : undefined
             }
-            canConfirm={canAdd && !referenceBusy}
+            canConfirm={canAdd && !referenceBusy && !confirmed}
             onConfirm={handleAdd}
-            busy={referenceBusy}
+            busy={referenceBusy || confirmed}
           />
         )}
       </div>
+      {confirmed && (
+        <div
+          className="detail-cart-confirmation"
+          role="status"
+          aria-live="polite"
+        >
+          <div>
+            <CheckCircle2 size={36} strokeWidth={1.6} aria-hidden="true" />
+            <strong>
+              {editingItem
+                ? "Atualizado no seu carrinho"
+                : "Adicionado ao seu carrinho"}
+            </strong>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 };
