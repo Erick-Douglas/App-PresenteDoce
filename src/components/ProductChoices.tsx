@@ -17,7 +17,13 @@ export function ProductChoices({
   canConfirm,
   onConfirm,
   busy,
+  summaryTitle,
+  quantity = 1,
+  totalPrice,
 }: {
+  summaryTitle?: string;
+  quantity?: number;
+  totalPrice?: number;
   groups: OptionGroup[];
   selections: Selections;
   onChange: (next: Selections) => void;
@@ -55,19 +61,12 @@ export function ProductChoices({
               }
               onClick={() => toggle(item, option.id)}
             >
-              <span
-                className={
-                  "choice-indicator " + (limit === 1 ? "is-radio" : "")
-                }
-                aria-hidden="true"
-              >
-                {active ? "✓" : ""}
-              </span>
+              <span className={"choice-indicator"} aria-hidden="true"></span>
               <span className="flex-1 text-left">{option.label}</span>
               <span>
                 {option.extraCents
                   ? "+" + formatEuros(option.extraCents / 100)
-                  : "Incluído"}
+                  : null}
               </span>
             </button>
           );
@@ -123,7 +122,7 @@ export function ProductChoices({
               ? "Basta conferir e confirmar!"
               : group?.title || "Referências"}
           </h2>
-          {!summary && (
+          {
             <div className="step-navigation">
               <button
                 className="ui-icon-action"
@@ -135,37 +134,47 @@ export function ProductChoices({
                 <ArrowLeft size={18} />
               </button>
               <span aria-live="polite">
-                {step + 1} de {count}
+                {Math.min(step + 1, count + 1)} de {count + 1}
               </span>
               <button
                 className="ui-icon-action"
                 type="button"
                 aria-label="Avançar para a próxima etapa"
-                disabled={busy || !valid}
+                disabled={busy || !valid || summary}
                 onClick={() => move(step + 1)}
               >
                 <ArrowRight size={18} />
               </button>
             </div>
-          )}
+          }
         </header>
         {summary ? (
-          <>
+          <div className="choices-summary">
+            <p className="choices-summary-name">
+              {quantity}x {summaryTitle}
+            </p>
             {selectedSummary(groups, selections).map((entry, index) => (
               <p key={index}>
-                <strong>{entry.title}</strong> ·{" "}
+                <strong>
+                  {/tamanho/i.test(entry.title)
+                    ? "Tamanho"
+                    : /massa/i.test(entry.title)
+                      ? "Massa"
+                      : /recheio/i.test(entry.title)
+                        ? "Recheio"
+                        : entry.title.replace(/[?:]+$/, "")}
+                  :
+                </strong>{" "}
                 {entry.options.map((option) => option.label).join(", ")}
               </p>
             ))}
             {referenceSummary && <p>{referenceSummary}</p>}
-            <div className="flex flex-wrap gap-2">
-              <button
-                className="ui-secondary"
-                type="button"
-                onClick={() => move(0)}
-              >
-                Editar
-              </button>
+            {totalPrice !== undefined && (
+              <strong className="choices-summary-total">
+                {formatEuros(totalPrice)}
+              </strong>
+            )}
+            <div className="choices-summary-actions">
               <button
                 className="ui-primary"
                 type="button"
@@ -175,7 +184,7 @@ export function ProductChoices({
                 Confirmar
               </button>
             </div>
-          </>
+          </div>
         ) : (
           <div className="step-content" key={step}>
             {group ? (

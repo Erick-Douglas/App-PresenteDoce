@@ -20,6 +20,9 @@ export async function browserPlatform(context, origin, { mvp = false } = {}) {
   const fixturePassword = "PresenteDoceTeste2026";
   if (mvp) {
     await db.exec(
+      "update public.store_settings set settings=jsonb_set(settings,'{address}',to_jsonb('Rua da Fixture, 10, Lisboa'::text))",
+    );
+    await db.exec(
       "update presente_doce_private.platform_config set sandbox_mode=false",
     );
     await db.query(

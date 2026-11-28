@@ -224,15 +224,9 @@ try {
   await buyer.mouse.wheel(0, 340);
   await buyer.waitForTimeout(180);
   const after = await buyer.locator(".detail-sticky").boundingBox();
-  assert.ok(
-    await buyer
-      .locator(".detail-content")
-      .evaluate((pane) => pane.scrollTop > 0),
-  );
-  assert.ok(after.y <= before.y + 2 && after.y >= -2);
-  await buyer
-    .locator(".detail-content")
-    .evaluate((pane) => (pane.scrollTop = 0));
+  assert.ok(await buyer.evaluate(() => scrollY > 0));
+  assert.ok(after.y < before.y);
+  await buyer.evaluate(() => window.scrollTo(0, 0));
   await shot(buyer, "pd-04-detalhe");
   await role(buyer, "Voltar").click();
   await detail.waitFor();
@@ -243,15 +237,15 @@ try {
   );
   const card = (page, id) => page.locator('[data-card-id="' + id + '"]');
   await card(buyer, "sl-1").click();
-  await buyer.getByText("1 de 2", { exact: true }).waitFor();
+  await buyer.getByText("1 de 3", { exact: true }).waitFor();
   await role(buyer, /20 unidades/).click();
   await role(buyer, "Avançar").click();
-  await buyer.getByText("2 de 2", { exact: true }).waitFor();
+  await buyer.getByText("2 de 3", { exact: true }).waitFor();
   await role(buyer, "Avançar").click();
   await buyer.getByText("Basta conferir e confirmar!").waitFor();
   await role(buyer, "Voltar").click();
   await card(buyer, "bc-4").click();
-  await buyer.getByText("1 de 1", { exact: true }).waitFor();
+  await buyer.getByText("1 de 2", { exact: true }).waitFor();
   await role(buyer, /Mini \(800g\)/).click();
   await role(buyer, "Avançar").click();
   await role(buyer, "Confirmar").click();
@@ -262,22 +256,19 @@ try {
   await role(buyer, "Avançar").click();
   await role(buyer, "Confirmar").click();
   await openBag(buyer);
-  await buyer
-    .locator(".checkout-summary .checkout-total")
-    .getByText(/64,80/)
-    .waitFor();
-  await buyer.getByText("A combinar", { exact: true }).waitFor();
+  await buyer.locator(".bag-total-bar").getByText(/64,80/).waitFor();
+  assert.equal(await buyer.getByText("A combinar", { exact: true }).count(), 0);
   await shot(buyer, "pd-05-sacola-6480");
   await role(buyer, "Voltar ao catálogo").click();
 
   await card(buyer, "bt-1").click();
-  await buyer.getByText("1 de 4", { exact: true }).waitFor();
+  await buyer.getByText("1 de 5", { exact: true }).waitFor();
   assert.equal(await role(buyer, "Avançar").isDisabled(), true);
   await role(buyer, /Mini \(800g\)/).click();
   await role(buyer, "Avançar para a próxima etapa").click();
   await role(buyer, /Chocolate/).click();
   await role(buyer, "Avançar").click();
-  await buyer.getByText("3 de 4", { exact: true }).waitFor();
+  await buyer.getByText("3 de 5", { exact: true }).waitFor();
   await role(buyer, /Brigadeiro/).click();
   await role(buyer, /Morango/).click();
   await role(buyer, /Brigadeiro/).click();
@@ -287,19 +278,17 @@ try {
   );
   assert.equal(await role(buyer, "Avançar").isEnabled(), true);
   await role(buyer, "Etapa anterior").click();
-  await buyer.getByText("2 de 4", { exact: true }).waitFor();
+  await buyer.getByText("2 de 5", { exact: true }).waitFor();
   await role(buyer, "Avançar").click();
   await shot(buyer, "pd-04-topicos");
   await role(buyer, "Avançar").click();
-  await buyer.getByText("4 de 4", { exact: true }).waitFor();
+  await buyer.getByText("4 de 5", { exact: true }).waitFor();
   assert.equal(await buyer.locator("input[type=file]").count(), 2);
-  await buyer
-    .getByLabel("Adicionar foto 1")
-    .setInputFiles({
-      name: "invalido.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("fixture"),
-    });
+  await buyer.getByLabel("Adicionar foto 1").setInputFiles({
+    name: "invalido.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("fixture"),
+  });
   await buyer
     .getByRole("alert")
     .filter({ hasText: /JPEG, PNG/ })
@@ -318,12 +307,12 @@ try {
   await role(buyer, "Remover foto 2").waitFor();
   await shot(buyer, "pd-04-referencias");
   await role(buyer, "Remover foto 2").click();
-  await buyer
-    .getByLabel("Texto de referência (opcional)")
-    .fill("Decoração fictícia cor lavanda");
+  assert.equal(await buyer.locator("textarea").count(), 0);
   await role(buyer, "Avançar").click();
-  await role(buyer, "Editar").click();
-  await buyer.getByText("1 de 4", { exact: true }).waitFor();
+  await role(buyer, "Etapa anterior").click();
+  for (let step = 0; step < 3; step++)
+    await role(buyer, "Etapa anterior").click();
+  await buyer.getByText("1 de 5", { exact: true }).waitFor();
   for (let i = 0; i < 4; i++) await role(buyer, "Avançar").click();
   await role(buyer, "Confirmar").click();
   console.log(
@@ -331,8 +320,8 @@ try {
   );
   await openBag(buyer);
   await fill(buyer, "Compradora Fixture", "+351000000222");
-  await buyer.getByRole("combobox", { name: "Como quer receber?" }).click();
-  await buyer.getByRole("option", { name: "Entrega a combinar" }).click();
+  await buyer.getByRole("radio", { name: "Entrega", exact: true }).check();
+  await buyer.getByText("A combinar", { exact: true }).waitFor();
   await buyer.getByLabel("Rua ou avenida").fill("Rua dos Testes");
   await buyer.getByLabel("Número, andar ou porta").fill("42");
   await buyer.getByLabel("Código postal").fill("0000-000");
@@ -372,9 +361,7 @@ try {
     await role(team, new RegExp("#" + ref + " ·")).click();
     await team.getByRole("heading", { name: "Pedido #" + ref }).waitFor();
   }
-  await team
-    .getByText("Referência · Decoração fictícia cor lavanda", { exact: true })
-    .waitFor();
+
   await role(team, "Abrir foto 1").click();
   await team.getByAltText("Foto de referência 1").waitFor();
   assert.ok(

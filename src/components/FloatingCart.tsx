@@ -36,7 +36,11 @@ export function FloatingCart({
             animate={added && !reduced ? { scale: [1, 1.12, 1] } : { scale: 1 }}
             transition={{ duration: 0.3 }}
           >
-            <ShoppingBag size={25} strokeWidth={1.6} aria-hidden="true" />
+            <ShoppingBag size={22} strokeWidth={1.6} aria-hidden="true" />
+            <span className="cart-compact-copy">
+              <span>Ver carrinho</span>
+              <strong>{formatEuros(cartTotal)}</strong>
+            </span>
             <span className="cart-quantity" aria-hidden="true">
               {quantity}
             </span>

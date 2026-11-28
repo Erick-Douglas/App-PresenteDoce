@@ -665,7 +665,8 @@ export default function App() {
         <div
           className={
             "app-theme " +
-            (session?.admin === true
+            (session?.admin === true &&
+            !["cart", "product-details"].includes(currentView)
               ? preview
                 ? "preview-management "
                 : "with-management "
@@ -673,18 +674,19 @@ export default function App() {
             "relative min-h-screen overflow-x-clip bg-porcelain font-sans text-base font-normal text-on-surface"
           }
         >
-          {session?.admin === true && (
-            <ManagementNav
-              current={currentView}
-              onNavigate={handleNavigate}
-              onMenu={() => setIsMenuOpen(true)}
-              preview={preview}
-              onPreview={() => {
-                setPreview((p) => !p);
-                handleNavigate("home");
-              }}
-            />
-          )}
+          {session?.admin === true &&
+            !["cart", "product-details"].includes(currentView) && (
+              <ManagementNav
+                current={currentView}
+                onNavigate={handleNavigate}
+                onMenu={() => setIsMenuOpen(true)}
+                preview={preview}
+                onPreview={() => {
+                  setPreview((p) => !p);
+                  handleNavigate("home");
+                }}
+              />
+            )}
           <div className="w-full min-h-screen relative">
             <Sidebar
               isOpen={isMenuOpen}
@@ -1085,7 +1087,9 @@ export default function App() {
                         No Safari, toque em{" "}
                         <strong>Partilhar → Adicionar ao ecrã principal</strong>
                         . Ative <strong>Abrir como app</strong> se aparecer e
-                        toque em <strong>Adicionar</strong>.
+                        toque em <strong>Adicionar</strong>. Depois, feche esta
+                        aba e abra a Presente Doce pelo ícone no ecrã principal.
+                        As barras do Safari não aparecem nesse modo.
                       </p>
                     ) : (
                       <p>

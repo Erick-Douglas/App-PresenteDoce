@@ -1,5 +1,15 @@
 # Changelog
 
+## 28/11/2026 · Ficha e jornada de compra revisadas
+
+- Foto e quantidade no componente do produto; sem favorito, Observações, Incluído ou Estimado na ficha. Círculos uniformes e confirmação conforme a referência.
+- Sacola em pílula compacta inferior direita. Valor sob o título, lista sem card de resumo; finalização abre no topo com itens, modalidade, endereço, data, dados e pagamento.
+- Checkout MVP recebe pedidos futuros sem prazo global de 48h, mantendo estado pendente e todas as validações de preço, agenda, segurança e idempotência.
+- Experiência PWA instalada e instruções iPhone ajustadas; barras/gestos de uma aba Safari continuam sob controle do navegador.
+
+[Contrato e evidências](docs/COMPRA-2811.md).
+
+
 ## 28/11/2026 · Revisão de visitante, Live Mode e ficha
 
 - Avatar abre Login; perfil autenticado sem expansão. Login com hierarquia do print e criação de conta preparada; Google/Apple e envio de cadastro aguardam as conexões autorizadas para a próxima etapa.

@@ -16,7 +16,7 @@ import {
   Check,
   MapPin,
   Minus,
-  Pencil,
+  SquarePen,
   Plus,
   ShoppingBag,
   Trash2,
@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type Dispatch,
@@ -150,15 +151,21 @@ export function CartScreen({
     [dialog, setDialog] = useState<"choice" | "signup" | "login" | null>(null),
     [accountEmail, setAccountEmail] = useState("");
   const inFlight = useRef(false);
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>(
+        ".checkout-page .page-toolbar h1",
+      );
+      heading?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [phase]);
   const sent = draft.receipt;
   const currentDay = today(store.timezone);
   const hasReady =
     settings.preorder_only === false && cart.some((i) => i.mode === "ready");
-  const notice = Math.max(
-    48,
-    settings.min_notice_hours ?? 48,
-    settings.lead_days * 24,
-  );
+  const notice = 0;
   const earliest = earliestSlot(store.timezone, notice);
   const minimum = earliest.date,
     units = cart.reduce(
@@ -199,9 +206,7 @@ export function CartScreen({
       : slotProblem(date, time, store.timezone, notice) ||
         dateProblem(date, minimum, hasReady, currentDay, blocks, days, units);
   const subtotal = orderSubtotal(cart);
-  const includesDelivery =
-    fulfillment === "delivery" ||
-    (phase === "bag" && settings.delivery_enabled);
+  const includesDelivery = fulfillment === "delivery";
   const fee = includesDelivery ? settings.delivery_fee_cents : 0;
   // Preserve the selected eligible day when navigating to an item and back.
   useEffect(() => {
@@ -417,7 +422,10 @@ export function CartScreen({
                       )}
                       <div className="checkout-item-info">
                         <h3 className="type-item">{item.name}</h3>
-                        <p className="text-xs text-muted">
+                        <p className="checkout-line-total">
+                          {formatEuros(item.price)}
+                        </p>
+                        <p className="checkout-item-options">
                           {[
                             item.variant || item.tamanho,
                             item.massa,
@@ -431,71 +439,88 @@ export function CartScreen({
                             .filter(Boolean)
                             .join(" · ")}
                         </p>
-                        {selectedSummary(
-                          item.optionGroups ?? [],
-                          item.selections ?? {},
-                        ).map((g) => (
-                          <p className="text-xs text-muted" key={g.title}>
-                            {g.title}:{" "}
-                            {g.options.map((o) => o.label).join(", ")}
+                        {phase === "bag" ? (
+                          <p className="checkout-item-options">
+                            {selectedSummary(
+                              item.optionGroups ?? [],
+                              item.selections ?? {},
+                            )
+                              .flatMap((g) => g.options.map((o) => o.label))
+                              .join(" · ")}
                           </p>
-                        ))}
-                        {item.observations && (
-                          <p className="checkout-item-observation">
-                            {item.observations}
-                          </p>
+                        ) : (
+                          selectedSummary(
+                            item.optionGroups ?? [],
+                            item.selections ?? {},
+                          ).map((g) => (
+                            <p className="checkout-item-options" key={g.title}>
+                              {g.title}:{" "}
+                              {g.options.map((o) => o.label).join(", ")}
+                            </p>
+                          ))
                         )}
                       </div>
                       <div className="checkout-item-actions">
-                        <div className="checkout-line-tools">
-                          <button
-                            type="button"
-                            className="ui-icon-action"
-                            aria-label={"Editar " + item.name}
-                            onClick={() => onEditItem(item)}
-                          >
-                            <Pencil size={18} />
-                          </button>
-                          <button
-                            type="button"
-                            className="ui-icon-action"
-                            data-destructive="true"
-                            aria-label={"Remover " + item.name}
-                            onClick={() => onUpdateQuantity(item.cartId, 0)}
-                          >
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
-                        <p className="checkout-line-total">
-                          {formatEuros(orderSubtotal([item]))}
-                        </p>
-                        <div
-                          className="quantity-control"
-                          role="group"
-                          aria-label={"Quantidade de " + item.name}
-                        >
-                          <button
-                            type="button"
-                            aria-label={"Diminuir " + item.name}
-                            className="ui-icon-action"
-                            onClick={() =>
-                              onUpdateQuantity(item.cartId, item.quantity - 1)
-                            }
-                          >
-                            <Minus size={14} />
-                          </button>
-                          <span className="tabular-nums">{item.quantity}</span>
-                          <button
-                            type="button"
-                            aria-label={"Aumentar " + item.name}
-                            className="ui-icon-action"
-                            onClick={() =>
-                              onUpdateQuantity(item.cartId, item.quantity + 1)
-                            }
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
+                        {phase === "bag" ? (
+                          <>
+                            <div className="checkout-line-tools">
+                              <button
+                                type="button"
+                                className="ui-icon-action"
+                                aria-label={"Editar " + item.name}
+                                onClick={() => onEditItem(item)}
+                              >
+                                <SquarePen size={22} />
+                              </button>
+                              <button
+                                type="button"
+                                className="ui-icon-action"
+                                data-destructive="true"
+                                aria-label={"Remover " + item.name}
+                                onClick={() => onUpdateQuantity(item.cartId, 0)}
+                              >
+                                <Trash2 size={22} />
+                              </button>
+                            </div>
+                            <div
+                              className="quantity-control"
+                              role="group"
+                              aria-label={"Quantidade de " + item.name}
+                            >
+                              <button
+                                type="button"
+                                aria-label={"Diminuir " + item.name}
+                                className="ui-icon-action"
+                                onClick={() =>
+                                  onUpdateQuantity(
+                                    item.cartId,
+                                    item.quantity - 1,
+                                  )
+                                }
+                              >
+                                <Minus size={14} />
+                              </button>
+                              <span>{item.quantity}</span>
+                              <button
+                                type="button"
+                                aria-label={"Aumentar " + item.name}
+                                className="ui-icon-action"
+                                onClick={() =>
+                                  onUpdateQuantity(
+                                    item.cartId,
+                                    item.quantity + 1,
+                                  )
+                                }
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <span className="checkout-review-quantity">
+                            {item.quantity}x
+                          </span>
+                        )}
                       </div>
                     </ProductCard>
                   </li>
@@ -508,51 +533,47 @@ export function CartScreen({
             </section>
             {phase === "checkout" && !sent && (
               <>
-                <section className="checkout-card">
-                  <h2 className="checkout-title">
-                    <span>Os seus dados</span>
-                    <span className="checkout-title-icon checkout-title-icon-end">
-                      <ContactRound size={20} aria-hidden="true" />
-                    </span>
-                  </h2>
-                  <div className="module-form-grid">
-                    {input("name", "Nome", {
-                      required: true,
-                      maxLength: 100,
-                      autoComplete: "name",
-                    })}
-                    {input("phone", "WhatsApp", {
-                      required: true,
-                      type: "tel",
-                      maxLength: 30,
-                      autoComplete: "tel",
-                    })}
+                <section className="checkout-card fulfillment-card">
+                  <h2 className="checkout-title">Entrega ou recolha</h2>
+                  <div
+                    className="checkout-methods"
+                    role="group"
+                    aria-label="Como quer receber?"
+                  >
+                    <label data-selected={fulfillment === "pickup"}>
+                      <input
+                        type="radio"
+                        name="fulfillment"
+                        value="pickup"
+                        checked={fulfillment === "pickup"}
+                        onChange={() => update("fulfillment", "pickup")}
+                      />
+                      <MapPin size={19} />
+                      <span>Recolha</span>
+                    </label>
+                    {settings.delivery_enabled && (
+                      <label data-selected={fulfillment === "delivery"}>
+                        <input
+                          type="radio"
+                          name="fulfillment"
+                          value="delivery"
+                          checked={fulfillment === "delivery"}
+                          onChange={() => update("fulfillment", "delivery")}
+                        />
+                        <ShoppingBag size={19} />
+                        <span>Entrega</span>
+                      </label>
+                    )}
                   </div>
-                </section>
-                <section className="checkout-card">
-                  <h2 className="checkout-title">
-                    <MapPin size={18} />
-                    Entrega ou recolha
-                  </h2>
-                  <label className="module-field">
-                    <span>Como quer receber?</span>
-                    <AppSelect
-                      className="ui-field"
-                      value={fulfillment}
-                      onChange={(e) =>
-                        update(
-                          "fulfillment",
-                          e.target.value === "delivery" ? "delivery" : "pickup",
-                        )
-                      }
-                    >
-                      <option value="pickup">Recolha</option>
-                      {settings.delivery_enabled && (
-                        <option value="delivery">Entrega a combinar</option>
-                      )}
-                    </AppSelect>
-                  </label>
-                  {fulfillment === "delivery" ? (
+                  {fulfillment === "pickup" ? (
+                    <div className="pickup-address">
+                      <span>Local de recolha</span>
+                      <address>
+                        {settings.address ||
+                          "Confirme o local de recolha com a confeitaria."}
+                      </address>
+                    </div>
+                  ) : (
                     <div className="module-form-grid mt-4">
                       {input("street", "Rua ou avenida", {
                         required: true,
@@ -578,216 +599,230 @@ export function CartScreen({
                       {input(
                         "complement",
                         "Referência para a entrega (opcional)",
-                        {
-                          maxLength: 100,
-                        },
+                        { maxLength: 100 },
                       )}
                     </div>
-                  ) : (
-                    <p className="checkout-note">
-                      <MapPin size={16} />
-                      Recolha no endereço indicado pela confeitaria.
+                  )}
+                </section>
+                <section className="checkout-card schedule-card">
+                  <h2 className="checkout-title">
+                    {fulfillment === "pickup"
+                      ? "Quando quer recolher?"
+                      : "Quando quer receber?"}
+                  </h2>
+                  <div className="checkout-schedule-fields">
+                    <label className="module-field">
+                      Data pretendida
+                      <input
+                        name="date"
+                        type="date"
+                        required
+                        min={minimum}
+                        max={hasReady ? currentDay : undefined}
+                        value={date}
+                        onChange={(e) => update("date", e.target.value)}
+                        className="ui-field"
+                        aria-invalid={!!dateError}
+                      />
+                    </label>
+                    <label className="module-field">
+                      Horário pretendido
+                      <input
+                        name="time"
+                        type="time"
+                        required
+                        step={60}
+                        min={date === earliest.date ? earliest.time : undefined}
+                        value={time}
+                        onChange={(e) => update("time", e.target.value)}
+                        className="ui-field"
+                      />
+                    </label>
+                  </div>
+                  {dateError && (
+                    <p role="alert" className="module-error">
+                      {dateError}
                     </p>
                   )}
-                  <label className="module-field mt-4">
-                    <span className="flex items-center gap-2">
-                      <CalendarDays size={15} />
-                      Data pretendida
-                    </span>
-                    <input
-                      name="date"
-                      type="date"
-                      required
-                      min={minimum}
-                      max={hasReady ? currentDay : undefined}
-                      value={date}
-                      onChange={(e) => update("date", e.target.value)}
-                      className="ui-field"
-                      aria-invalid={!!dateError}
-                      aria-describedby="checkout-date-help"
-                    />
-                  </label>
-                  <label className="module-field mt-4">
-                    <span>Horário pretendido</span>
-                    <input
-                      name="time"
-                      type="time"
-                      required
-                      step={60}
-                      min={date === earliest.date ? earliest.time : undefined}
-                      value={time}
-                      onChange={(e) => update("time", e.target.value)}
-                      className="ui-field"
-                      aria-describedby="checkout-date-help"
-                    />
-                  </label>
-                  <p
-                    id="checkout-date-help"
-                    role={dateError ? "alert" : undefined}
-                    className={
-                      "text-xs mt-2 " +
-                      (dateError ? "text-primary" : "text-muted")
-                    }
-                  >
-                    {dateError ||
-                      (hasReady
-                        ? "Pronta entrega disponível hoje."
-                        : "Encomendas com antecedência mínima de 48 horas. Escolha a data e o horário para entrega ou recolha; a confeitaria confirma a disponibilidade.")}
-                  </p>
                 </section>
                 <section className="checkout-card">
-                  <h2 className="checkout-title">
-                    <Wallet size={18} />
-                    Pagamento
-                  </h2>
-                  <p className="text-sm text-muted mb-3">
-                    Escolha a sua preferência. O pagamento é combinado com a
-                    confeitaria.
-                  </p>
+                  <h2 className="checkout-title">Os seus dados</h2>
                   <div className="module-form-grid">
-                    <label className="module-field">
-                      <span>Preferência de pagamento</span>
-                      <AppSelect
-                        value={draft.payment}
-                        className="ui-field"
-                        onChange={(e) =>
-                          update(
-                            "payment",
-                            e.target.value as CheckoutDraft["payment"],
-                          )
-                        }
-                      >
-                        <option value="mbway">MB WAY</option>
-                        <option value="wise">Wise</option>
-                        <option value="cash">Dinheiro</option>
-                      </AppSelect>
-                    </label>
-                    {draft.payment === "cash" &&
-                      input("changeFor", "Troco para (opcional)", {
-                        inputMode: "decimal",
-                        maxLength: 12,
-                      })}
+                    {input("name", "Nome", {
+                      required: true,
+                      maxLength: 100,
+                      autoComplete: "name",
+                    })}
+                    {input("phone", "WhatsApp", {
+                      required: true,
+                      type: "tel",
+                      maxLength: 30,
+                      autoComplete: "tel",
+                    })}
                   </div>
+                </section>
+                <section className="checkout-card payment-card">
+                  <h2 className="checkout-title">Forma de pagamento</h2>
+                  <div
+                    className="checkout-methods payment-methods"
+                    role="group"
+                    aria-label="Forma de pagamento"
+                  >
+                    {(
+                      [
+                        ["mbway", "MB WAY"],
+                        ["wise", "Wise"],
+                        ["cash", "Dinheiro"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <label
+                        key={value}
+                        data-selected={draft.payment === value}
+                      >
+                        <input
+                          type="radio"
+                          name="payment"
+                          value={value}
+                          checked={draft.payment === value}
+                          onChange={() => update("payment", value)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {draft.payment === "cash" &&
+                    input("changeFor", "Troco para (opcional)", {
+                      inputMode: "decimal",
+                      maxLength: 12,
+                    })}
                 </section>
               </>
             )}
           </fieldset>
           <aside className="checkout-summary">
-            <section className="checkout-card">
-              <h2 className="checkout-title">Resumo da encomenda</h2>
-              <dl className="checkout-totals">
+            {phase === "bag" && (
+              <footer className="bag-total-bar">
                 <div>
-                  <dt>Subtotal dos produtos</dt>
-                  <dd>{formatEuros(subtotal)}</dd>
+                  <span>Total</span>
+                  <strong>{formatEuros(subtotal)}</strong>
                 </div>
-                <div>
-                  <dt>{includesDelivery ? "Taxa de entrega" : "Recolha"}</dt>
-                  <dd>
-                    {fee === null
-                      ? "A combinar"
-                      : fee === 0
-                        ? "Sem custo"
-                        : formatEuros(fee / 100)}
-                  </dd>
-                </div>
-                <div className="checkout-total">
-                  <dt>{fee === null ? "Subtotal" : "Total"}</dt>
-                  <dd>{formatEuros(subtotal + (fee || 0) / 100)}</dd>
-                </div>
-              </dl>
-              {fee === null && (
-                <p className="text-xs text-muted">
-                  Taxa de entrega e total final a confirmar no WhatsApp.
-                </p>
-              )}
-              {phase === "bag" ? (
                 <button
-                  className="ui-primary"
                   type="button"
-                  onClick={() => {
-                    setPhase("checkout");
-                    window.scrollTo({ top: 0, behavior: "instant" });
-                  }}
+                  className="ui-primary"
+                  onClick={() => setPhase("checkout")}
                 >
                   Finalizar compra
                 </button>
-              ) : (
-                !sent && (
-                  <button className="ui-primary" type="submit" disabled={busy}>
+              </footer>
+            )}
+            {phase === "checkout" && (
+              <section className="checkout-card">
+                <h2 className="checkout-title">Resumo da encomenda</h2>
+                <dl className="checkout-totals">
+                  <div>
+                    <dt>Subtotal dos produtos</dt>
+                    <dd>{formatEuros(subtotal)}</dd>
+                  </div>
+                  <div>
+                    <dt>{includesDelivery ? "Taxa de entrega" : "Recolha"}</dt>
+                    <dd>
+                      {fee === null
+                        ? "A combinar"
+                        : fee === 0
+                          ? "Sem custo"
+                          : formatEuros(fee / 100)}
+                    </dd>
+                  </div>
+                  <div className="checkout-total">
+                    <dt>{fee === null ? "Subtotal" : "Total"}</dt>
+                    <dd>{formatEuros(subtotal + (fee || 0) / 100)}</dd>
+                  </div>
+                </dl>
+                {fee === null && (
+                  <p className="text-xs text-muted">
+                    Taxa de entrega e total final a confirmar no WhatsApp.
+                  </p>
+                )}
+                {!sent && (
+                  <button
+                    className="ui-primary checkout-finalize-button"
+                    type="submit"
+                    disabled={busy}
+                  >
                     {busy
                       ? "A registar pedido…"
                       : draft.intent?.uncertain
                         ? "Recuperar referência"
                         : "Finalizar pedido"}
                   </button>
-                )
-              )}
-              {draft.intent?.uncertain && !busy && (
-                <p className="text-sm text-muted">
-                  A confirmação da gravação ficou pendente. Use Recuperar
-                  referência para repetir a mesma tentativa.
-                </p>
-              )}
-              {error && (
-                <p role="alert" className="module-error">
-                  {error}
-                </p>
-              )}
-              {sent && (
-                <div className="checkout-message grid gap-3">
-                  <p role="status" className="checkout-feedback">
-                    <Check size={17} /> Pedido #{sent.order.reference} ·
-                    Aguardando confirmação da loja
-                  </p>
-                  <p>
-                    {sent.order.delivery_pending ? "Subtotal" : "Total"}{" "}
-                    validado: {formatEuros(sent.order.total_cents / 100)}
-                  </p>
-                  {sent.order.delivery_pending && (
-                    <p>Taxa de entrega a combinar.</p>
-                  )}
+                )}
+                {draft.intent?.uncertain && !busy && (
                   <p className="text-sm text-muted">
-                    Abra a conversa e toque em Enviar no WhatsApp.
+                    A confirmação da gravação ficou pendente. Use Recuperar
+                    referência para repetir a mesma tentativa.
                   </p>
-                  <a
-                    className="ui-primary"
-                    href={sent.whatsapp_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Abrir mensagem no WhatsApp
-                  </a>
-                  <button
-                    type="button"
-                    className="ui-secondary"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(sent.message);
-                        setFeedback("Mensagem copiada.");
-                      } catch {
-                        setFeedback("Abra e copie o resumo abaixo.");
-                      }
-                    }}
-                  >
-                    Copiar mensagem
-                  </button>
-                  {feedback && <p role="status">{feedback}</p>}
-                  <button
-                    type="button"
-                    className="ui-quiet-action"
-                    onClick={onNewOrder}
-                  >
-                    Fazer outra encomenda
-                  </button>
-                  <details>
-                    <summary>Ver mensagem do pedido</summary>
-                    <p className="whitespace-pre-wrap break-words text-sm mt-3">
-                      {sent.message}
+                )}
+                {error && (
+                  <p role="alert" className="module-error">
+                    {error}
+                  </p>
+                )}
+                {sent && (
+                  <div className="checkout-message grid gap-3">
+                    <p role="status" className="checkout-feedback">
+                      <Check size={17} /> Pedido #{sent.order.reference} ·
+                      Aguardando confirmação da loja
                     </p>
-                  </details>
-                </div>
-              )}
-            </section>
+                    <p>
+                      {sent.order.delivery_pending ? "Subtotal" : "Total"}{" "}
+                      validado: {formatEuros(sent.order.total_cents / 100)}
+                    </p>
+                    {sent.order.delivery_pending && (
+                      <p>Taxa de entrega a combinar.</p>
+                    )}
+                    <p className="text-sm text-muted">
+                      Abra a conversa e toque em Enviar no WhatsApp.
+                    </p>
+                    <a
+                      className="ui-primary"
+                      href={sent.whatsapp_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Abrir mensagem no WhatsApp
+                    </a>
+                    <button
+                      type="button"
+                      className="ui-secondary"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(sent.message);
+                          setFeedback("Mensagem copiada.");
+                        } catch {
+                          setFeedback("Abra e copie o resumo abaixo.");
+                        }
+                      }}
+                    >
+                      Copiar mensagem
+                    </button>
+                    {feedback && <p role="status">{feedback}</p>}
+                    <button
+                      type="button"
+                      className="ui-quiet-action"
+                      onClick={onNewOrder}
+                    >
+                      Fazer outra encomenda
+                    </button>
+                    <details>
+                      <summary>Ver mensagem do pedido</summary>
+                      <p className="whitespace-pre-wrap break-words text-sm mt-3">
+                        {sent.message}
+                      </p>
+                    </details>
+                  </div>
+                )}
+              </section>
+            )}
           </aside>
         </form>
       )}
