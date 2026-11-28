@@ -125,7 +125,7 @@ function entryPath() {
 function readRoute(productOpen = false): Route {
   if (entryPath() === "/precificacao" && sandboxMode) return { view: "pricing" };
   const [hash, id, extra] = window.location.hash.slice(1).split("/");
-  const view = hash as View;
+  const view = (hash || "welcome") as View;
   if (
     extra !== undefined ||
     !views.includes(view) || !exposesView(view) ||
