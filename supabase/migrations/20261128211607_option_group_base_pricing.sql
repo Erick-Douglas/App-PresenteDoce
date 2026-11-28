@@ -243,7 +243,7 @@ do $repair$
 declare d jsonb;g jsonb;
 begin
  select details into d from public.catalog_products where store_id='11111111-1111-4111-a111-111111111111' and id='bt-1' for update;
- if d->'optionGroups'->0->>'id'='4ec623dc-c4de-4fea-8e27-e68cc22c02d4' and coalesce(d->'optionGroups'->0->>'pricing','extra')<>'base' then
+ if d->'optionGroups'->0->>'legacyKey'='variant' and d->'optionGroups'->0->'options'->0->>'label'='Mini (800g)' and coalesce(d->'optionGroups'->0->>'pricing','extra')<>'base' then
   if (d->>'price')::numeric<>19.99 or d->'optionGroups'->0->'options'->0->>'extraCents'<>'1990' or d->'optionGroups'->0->'options'->1->>'extraCents'<>'4500' then raise exception 'O catálogo mudou; rever correção de preço antes de aplicar.';end if;
   g:=jsonb_set(d->'optionGroups'->0,'{pricing}','"base"'::jsonb);
   update public.catalog_products set details=jsonb_set(d,'{optionGroups,0}',g) where store_id='11111111-1111-4111-a111-111111111111' and id='bt-1';

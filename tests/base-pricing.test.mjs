@@ -196,7 +196,7 @@ test("base pricing: SQL checkout, quantity, tampering, inheritance and immutable
 });
 test("base pricing: scoped catalog repair preserves option IDs and corrects stored variant prices", async () => {
   const known = structuredClone(groups);
-  known[0].id = "4ec623dc-c4de-4fea-8e27-e68cc22c02d4";
+
   delete known[0].pricing;
   const db = await createDatabase([], async (db, file) => {
     if (file.endsWith("_option_group_base_pricing.sql"))
