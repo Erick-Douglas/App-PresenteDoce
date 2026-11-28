@@ -7,6 +7,8 @@ import { downloadJson, today } from "../features/platform/api";
 import { useStore } from "../features/platform/StoreProvider";
 import type { Snapshot } from "../features/platform/types";
 import type { CatalogRow } from "../features/products/catalogApi";
+import { sandboxMode } from "../features/platform/exposure";
+import { MvpOrderQueue } from "./modules/MvpOrderQueue";
 import { FinanceModule } from "./modules/FinanceModule";
 import { AgendaModule, OrdersModule } from "./modules/OrdersModule";
 import {
@@ -33,7 +35,7 @@ export default function OperationsScreen({
   const { store } = useStore();
   const day = today(store.timezone),
     [query, setQuery] = useState("");
-  if (view === "orders") return <OrdersModule {...props} />;
+  if (view === "orders") return sandboxMode ? <OrdersModule {...props} /> : <MvpOrderQueue data={data} token={token} />;
   if (view === "agenda") return <AgendaModule {...props} />;
   if (view === "finance") return <FinanceModule {...props} />;
   if (view === "customers") return <CustomersModule {...props} />;

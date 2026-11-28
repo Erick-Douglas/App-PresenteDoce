@@ -35,6 +35,7 @@ export async function createDatabase(staged = [], beforeMigration) {
     } catch (e) {
       throw Error(p + ": " + e.message);
     }
+  await db.exec("update presente_doce_private.platform_config set sandbox_mode=true");
   return db;
 }
 export async function scope(

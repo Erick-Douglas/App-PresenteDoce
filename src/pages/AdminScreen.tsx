@@ -167,6 +167,7 @@ function ProductForm({
 }) {
   const { settings } = useStore();
   const data = row?.details;
+  const [referenceStep, setReferenceStep] = useState(Boolean(data?.referenceStep));
   const [groupMode, setGroupMode] = useState<"category" | "product">(
     data?.optionGroupsMode ??
       (data && productOrderMode(data) !== "simple" ? "product" : "category"),
@@ -489,6 +490,7 @@ function ProductForm({
             : Number(form.get("capacityUnits")),
         optionGroups: activeGroups,
         optionGroupsMode: groupMode,
+        referenceStep,
         orderMode: mode,
         topicIds: chosenTopics.map((topic) => topic.id),
         tags: chosenTopics.map((topic) => topic.name),
@@ -770,6 +772,10 @@ function ProductForm({
             className="ui-glass-panel space-y-3"
           >
             <h2 className="type-item text-primary">Imagem e publicação</h2>
+            <label className="module-field">
+              <span>Referências nas etapas de compra</span>
+              <input type="checkbox" checked={referenceStep} onChange={(event) => setReferenceStep(event.target.checked)} />
+            </label>
             {(preview || image) && (
               <img
                 src={preview || imageUrl(image)}

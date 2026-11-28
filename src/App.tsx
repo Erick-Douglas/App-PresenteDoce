@@ -1,3 +1,4 @@
+import AccountForm from "./pages/AccountForm";
 import { AccountProvider } from "./features/account/AccountProvider";
 import { hasPurchaseOptions } from "./features/products/options";
 import { AnimatePresence, motion } from "framer-motion";
@@ -39,7 +40,8 @@ import type { CategoryChange } from "./pages/CategoryEditor";
 import { CartItem, Product, View } from "./config/types";
 
 import { CartScreen } from "./pages/CartScreen";
-import { newCheckoutDraft } from "./features/checkout/draft";
+import { exposesView, sandboxMode } from "./features/platform/exposure";
+import { newCheckoutDraft, readDraft, storeDraft } from "./features/checkout/draft";
 import { CategoriesScreen } from "./pages/CategoriesScreen";
 import { HomeScreen } from "./pages/HomeScreen";
 import { ProductDetailScreen } from "./pages/ProductDetailScreen";
@@ -76,7 +78,7 @@ const operationTitles: Partial<Record<View, string>> = {
   ingredients: "Ingredientes",
   "store-settings": "Configurações da loja",
 };
-const AccountForm = lazy(() => import("./pages/AccountForm"));
+
 const CatalogManagement = lazy(() => import("./pages/CatalogManagement"));
 const CatalogEditor = lazy(() =>
   import("./pages/AdminScreen").then((module) => ({
@@ -121,12 +123,13 @@ function entryPath() {
 }
 
 function readRoute(productOpen = false): Route {
-  if (entryPath() === "/precificacao") return { view: "pricing" };
+  if (entryPath() === "/precificacao" && sandboxMode) return { view: "pricing" };
+  if (!entryPath() && !window.location.hash) return { view: "welcome" };
   const [hash, id, extra] = window.location.hash.slice(1).split("/");
   const view = hash as View;
   if (
     extra !== undefined ||
-    !views.includes(view) ||
+    !views.includes(view) || !exposesView(view) ||
     (view === "product-details" && !productOpen)
   )
     return { view: "home" };
@@ -144,7 +147,8 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const { store, reload: reloadStore } = useStore();
   const [preview, setPreview] = useState(false);
-  const [checkoutDraft, setCheckoutDraft] = useState(newCheckoutDraft);
+  const [checkoutDraft, setCheckoutDraft] = useState(readDraft);
+  useEffect(() => storeDraft(checkoutDraft), [checkoutDraft]);
   const [route, setRoute] = useState(readRoute);
   const currentView = route.view;
   const [previousView, setPreviousView] = useState<View>("home");
@@ -168,7 +172,7 @@ export default function App() {
   const [loginOpen, setLoginOpen] = useState(
     () =>
       entryPath() === "/admin" ||
-      entryPath() === "/precificacao" ||
+      (entryPath() === "/precificacao" && sandboxMode) ||
       !!recoveryCallback,
   );
   const [notice, setNotice] = useState("");
@@ -213,6 +217,7 @@ export default function App() {
 
   const {
     cart,
+    clearCart,
     cartTotal,
     showSuccessToast,
     addToCart,
@@ -221,7 +226,7 @@ export default function App() {
   } = useCart();
   const { favorites, toggleFavorite } = useFavorites();
   const { products, categories, status, reload, applyChange } = useCatalog();
-  const managing = !!session && !preview;
+  const managing = session?.admin === true && !preview;
   const adminCatalog = useAdminCatalog(managing ? session?.token : undefined);
   const operations = useOperations(managing ? session?.token : undefined);
   useEffect(() => {
@@ -230,6 +235,8 @@ export default function App() {
   }, [currentView, managing, operations.reload]);
   const lockedScroll = useRef<number | null>(null);
   const returnScroll = useRef<number | null>(null);
+  const detailOrigin = useRef<{ scroll: number; focus: string | null } | null>(null);
+  const returnFocus = useRef<string | null>(null);
   const adminView = adminViews.some((view) => view === currentView);
   const recoveringAccess =
     !!recoveryCallback ||
@@ -288,14 +295,19 @@ export default function App() {
     if (returnScroll.current === null) return;
     const scroll = returnScroll.current;
     returnScroll.current = null;
-    const frame = requestAnimationFrame(() =>
-      window.scrollTo({ top: scroll, behavior: "instant" }),
-    );
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: scroll, behavior: "instant" });
+      if (returnFocus.current) {
+        document.querySelector<HTMLElement>("[data-product-link='" + CSS.escape(returnFocus.current) + "']")?.focus({ preventScroll: true });
+        returnFocus.current = null;
+      }
+    });
     return () => cancelAnimationFrame(frame);
   }, [currentView]);
 
   const handleNavigate = useCallback(
     (view: View, id?: string, returnTo?: View) => {
+      if (!exposesView(view)) return;
       if (view !== currentView || id !== route.id) {
         const suffix = id ? "/" + encodeURIComponent(id) : "";
         const origin = returnTo
@@ -415,6 +427,8 @@ export default function App() {
 
   const handleProductClick = useCallback(
     (product: Product, newConfiguration = false) => {
+      detailOrigin.current = { scroll: window.scrollY,
+        focus: document.activeElement instanceof HTMLElement ? document.activeElement.getAttribute("data-product-link") : null };
       setPreviousView(currentView);
       setSelectedProduct(product);
       setEditingCartItem(
@@ -430,6 +444,7 @@ export default function App() {
 
   const handleEditCartItem = useCallback(
     (item: CartItem) => {
+      detailOrigin.current = { scroll: window.scrollY, focus: null };
       setPreviousView(currentView);
       setSelectedProduct(
         products.find((p) => p.id === item.id) ?? {
@@ -652,6 +667,7 @@ export default function App() {
                 )
               }
               isAdmin={managing}
+              signedIn={!!session}
               onPreview={
                 managing
                   ? () => {
@@ -695,18 +711,20 @@ export default function App() {
                 </div>
               )}
             <main className="min-h-screen flex flex-col">
-              <AnimatePresence mode="wait">
+              <>
                 {currentView === "welcome" && (
-                  <WelcomeScreen key="welcome" {...commonProps} />
+                  <WelcomeScreen key="welcome" onNavigate={handleNavigate} onLogin={openLogin} />
                 )}
 
                 {currentView === "home" && (
                   <HomeScreen
                     key="home"
-                    products={products}
+                    products={managing && adminCatalog.data ? adminCatalog.data.rows.map(toProduct) : products}
                     categories={categories}
                     cart={cart}
                     isAdmin={managing}
+                    onCartOpen={() => handleNavigate("cart")}
+                    cartAdded={showSuccessToast}
                     catalogNotice={catalogNotice}
                     presentation={presentation}
                     search={homeSearch}
@@ -757,8 +775,14 @@ export default function App() {
                     editingItem={editingCartItem}
                     onToggleFavorite={toggleFavorite}
                     onNavigate={handleNavigate}
+                    onOpenMenu={commonProps.onOpenMenu}
                     onBack={() => {
                       setEditingCartItem(null);
+                      if (detailOrigin.current) {
+                        returnScroll.current = detailOrigin.current.scroll;
+                        returnFocus.current = detailOrigin.current.focus;
+                        detailOrigin.current = null;
+                      }
                       handleNavigate(previousView);
                     }}
                   />
@@ -770,6 +794,14 @@ export default function App() {
                     draft={checkoutDraft}
                     setDraft={setCheckoutDraft}
                     cart={cart}
+                    session={session}
+                    onAccount={acceptSession}
+                    onOpenMenu={commonProps.onOpenMenu}
+                    onNewOrder={() => {
+                      clearCart();
+                      setCheckoutDraft({ ...newCheckoutDraft(), name: checkoutDraft.name, phone: checkoutDraft.phone });
+                      handleNavigate("home");
+                    }}
                     onUpdateQuantity={updateQuantity}
                     onEditItem={handleEditCartItem}
                     onNavigate={handleNavigate}
@@ -941,14 +973,16 @@ export default function App() {
                     )}
                   </AdminPage>
                 )}
-              </AnimatePresence>
+              </>
             </main>
 
             {loginOpen &&
               !restoringSession &&
               (!session || recoveringAccess) && (
                 <StoreDialog
-                  title="Entrar na Presente Doce"
+                  title="Login"
+                  variant="login"
+                  onMenu={commonProps.onOpenMenu}
                   onClose={closePanel}
                 >
                   <Suspense fallback={<p role="status">A carregar…</p>}>
@@ -959,6 +993,7 @@ export default function App() {
                           "recuperar",
                         ) === "1"
                       }
+                      teamOnly={entryPath() === "/admin" && !recoveringAccess}
                       callback={recoveryCallback}
                       onLogin={handleLogin}
                       onRecoveryComplete={() => {

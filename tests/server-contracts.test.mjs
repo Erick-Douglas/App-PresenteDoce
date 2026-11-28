@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleRequest } from "../supabase/functions/store-api/handler.ts";
-const env = { url: "https://fixture.supabase.co", serviceKey: "test-only-key" };
+const env = { url: "https://fixture.supabase.co", serviceKey: "test-only-key", sandboxMode: true };
 const store = "11111111-1111-4111-a111-111111111111";
 const req = (body, token = "", origin = "https://presente-doce.vercel.app") =>
   new Request("https://fixture/api", {
