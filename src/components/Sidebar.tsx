@@ -1,13 +1,9 @@
-import { useAccount } from "../features/account/AccountProvider";
 import { BUSINESS_INFO } from "../config/constants";
 import { useStore } from "../features/platform/StoreProvider";
 import {
-  UserRound,
   Share2,
-  Download,
   Eye,
   FileText,
-  Heart,
   Home,
   Info,
   LayoutGrid,
@@ -31,8 +27,6 @@ interface SidebarProps {
   onPreview?: () => void;
   onLogin: () => void;
   onLogout: () => void;
-  onInstall?: () => void;
-  canInstallDirectly: boolean;
 }
 
 export function Sidebar({
@@ -44,11 +38,8 @@ export function Sidebar({
   onLogin,
   onPreview,
   onLogout,
-  onInstall,
-  canInstallDirectly,
 }: SidebarProps) {
   const { settings } = useStore();
-  const account = useAccount();
   const [shareNotice, setShareNotice] = useState("");
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -88,11 +79,6 @@ export function Sidebar({
     }
   }
   const menuItems = [
-    {
-      icon: UserRound,
-      label: "Perfil e aparência",
-      action: () => account?.openAccount(),
-    },
     { icon: Share2, label: "Partilhar catálogo", action: () => void share() },
     { icon: Home, label: "Início", action: () => onNavigate("home") },
     {
@@ -100,18 +86,8 @@ export function Sidebar({
       label: "Todas as categorias",
       action: () => onNavigate("categories-list"),
     },
-    { icon: Heart, label: "Favoritos", action: () => onNavigate("saved") },
     { icon: Info, label: "Sobre nós", action: () => onNavigate("settings") },
     { icon: Phone, label: "Contactos", action: () => onNavigate("contact") },
-    ...(!isAdmin && onInstall
-      ? [
-          {
-            icon: Download,
-            label: canInstallDirectly ? "Instalar app" : "Como instalar",
-            action: onInstall,
-          },
-        ]
-      : []),
     ...(isAdmin
       ? [
           ...(onPreview
@@ -151,12 +127,7 @@ export function Sidebar({
   const groups = [
     {
       title: "Vitrine",
-      labels: [
-        "Início",
-        "Todas as categorias",
-        "Favoritos",
-        "Partilhar catálogo",
-      ],
+      labels: ["Início", "Todas as categorias", "Partilhar catálogo"],
     },
     {
       title: "Negócio",
@@ -189,14 +160,7 @@ export function Sidebar({
     },
     {
       title: "Conta",
-      labels: [
-        "Perfil e aparência",
-        "Pré-visualizar como cliente",
-        "Entrar",
-        "Instalar app",
-        "Como instalar",
-        "Sair da conta",
-      ],
+      labels: ["Pré-visualizar como cliente", "Entrar", "Sair da conta"],
     },
   ]
     .map((group) => ({

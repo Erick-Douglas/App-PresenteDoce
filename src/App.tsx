@@ -130,7 +130,7 @@ function readRoute(productOpen = false): Route {
   if (entryPath() === "/precificacao" && sandboxMode)
     return { view: "pricing" };
   const [hash, id, extra] = window.location.hash.slice(1).split("/");
-  const view = (hash || "welcome") as View;
+  const view = (hash || "home") as View;
   if (
     extra !== undefined ||
     !views.includes(view) ||
@@ -244,6 +244,18 @@ export default function App() {
     updateQuantity,
     updateCartItem,
   } = useCart();
+  useEffect(() => {
+    if (currentView === "home" && checkoutDraft.receipt) {
+      clearCart();
+      setCheckoutDraft((value) => ({
+        ...value,
+        receipt: undefined,
+        submittedSignature: undefined,
+        submittedCartKey: undefined,
+        intent: undefined,
+      }));
+    }
+  }, [currentView, checkoutDraft.receipt, clearCart]);
   const { favorites, toggleFavorite } = useFavorites();
   const { products, categories, status, reload, applyChange } = useCatalog();
   const managing = session?.admin === true && !preview;
@@ -713,8 +725,6 @@ export default function App() {
               }
               onLogin={openLogin}
               onLogout={handleLogout}
-              onInstall={installed ? undefined : install}
-              canInstallDirectly={canPrompt}
             />
 
             {currentView !== "home" && !adminView && catalogNotice}
@@ -837,16 +847,6 @@ export default function App() {
                     setDraft={setCheckoutDraft}
                     cart={cart}
                     session={session}
-                    onAccount={acceptSession}
-                    onNewOrder={() => {
-                      clearCart();
-                      setCheckoutDraft({
-                        ...newCheckoutDraft(),
-                        name: checkoutDraft.name,
-                        phone: checkoutDraft.phone,
-                      });
-                      handleNavigate("home");
-                    }}
                     onUpdateQuantity={updateQuantity}
                     onEditItem={handleEditCartItem}
                     onNavigate={handleNavigate}

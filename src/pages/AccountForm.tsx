@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { buyerSignupEnabled } from "../features/account/signup";
 import { CheckoutAccount } from "./CheckoutAccount";
 import type { CheckoutDraft } from "../features/checkout/draft";
 import { newCheckoutDraft } from "../features/checkout/draft";
@@ -542,12 +543,14 @@ export default function AccountForm({
           <p id="social-unavailable" className="social-unavailable">
             Google e Apple estarão disponíveis em breve.
           </p>
-          <div className="login-create">
-            <span>É novo aqui?</span>
-            <button type="button" onClick={() => registration(true)}>
-              Criar conta
-            </button>
-          </div>
+          {buyerSignupEnabled && (
+            <div className="login-create">
+              <span>É novo aqui?</span>
+              <button type="button" onClick={() => registration(true)}>
+                Criar conta
+              </button>
+            </div>
+          )}
         </>
       )}
     </form>

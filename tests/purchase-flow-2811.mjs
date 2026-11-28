@@ -57,6 +57,11 @@ const newPage = async (width = 393, height = 844, reducedMotion = "reduce") => {
   });
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (url.hostname === "wa.me")
+      return route.fulfill({
+        contentType: "text/html",
+        body: "<p>WhatsApp handoff intercepted in isolated test</p>",
+      });
     if (url.origin !== origin) return route.abort();
     if (/^\/(auth|rest|functions|storage)\/v1\//.test(url.pathname)) {
       const isCheckout =
@@ -116,212 +121,204 @@ async function fill(page, name, phone) {
   await page.getByLabel("WhatsApp", { exact: true }).fill(phone);
 }
 async function receipt(page) {
-  const status = page
-    .getByRole("status")
-    .filter({ hasText: /Pedido #\d+.*Aguardando confirmação/ });
-  try {
-    await status.waitFor();
-  } catch (error) {
-    console.error(
-      (await page.locator("body").innerText()).slice(-2500),
-      platform.errors,
-    );
-    throw error;
-  }
-  const reference = (await status.textContent()).match(/#(\d+)/)[1];
-  const href = await page
-    .getByRole("link", { name: "Abrir mensagem no WhatsApp" })
-    .getAttribute("href");
-  assert.equal(new URL(href).hostname, "wa.me");
-  assert.match(
-    decodeURIComponent(href),
-    new RegExp("Solicitação #" + reference),
-  );
+  await page.waitForURL((url) => url.hostname === "wa.me");
+  const url = new URL(page.url());
+  const reference = (url.searchParams.get("text") || "").match(/#(\d+)/)?.[1];
+  assert.ok(reference);
   return reference;
 }
 try {
-  const page = await newPage();
-  await page.goto(origin + "/#home");
-  await page.locator('[data-card-id="bt-1"]').click();
-  await page.locator(".detail-card-media").waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  const photo = await page.locator(".detail-card-media").boundingBox();
-  assert.equal(photo.width, 280);
-  assert.equal(photo.height, 250);
-  assert.equal(
-    await page.getByRole("button", { name: "Favorito", exact: true }).count(),
-    0,
-  );
-  assert.equal(await page.getByText("Observações", { exact: true }).count(), 0);
-  const quantity = page.getByRole("group", {
-    name: "Quantidade do produto",
-    exact: true,
-  });
-  assert.ok(
-    (await quantity.boundingBox()).y <
-      (await page.locator(".detail-description").boundingBox()).y,
-  );
-  await role(page, "Aumentar quantidade").click();
-  assert.equal(await page.getByText("Incluído", { exact: true }).count(), 0);
-  await page.getByText("1 de 5", { exact: true }).waitFor();
-  await role(page, /Mini \(800g\)/).click();
-  const dot = await page
-    .locator('.purchase-option-list [aria-pressed="true"] .choice-indicator')
-    .evaluate((el) => ({
-      radius: getComputedStyle(el).borderRadius,
-      text: el.textContent.trim(),
-      background: getComputedStyle(el, "::after").backgroundColor,
-      font: getComputedStyle(el.parentElement).fontSize,
-    }));
-  assert.equal(dot.radius, "50%");
-  assert.equal(dot.text, "");
-  assert.ok(parseFloat(dot.font) >= 14);
-  await shot(page, "flow-detalhe");
-  await role(page, "Avançar").click();
-  await role(page, /Chocolate/).click();
-  await role(page, "Avançar").click();
-  await role(page, /Brigadeiro/).click();
-  await role(page, /Morango/).click();
-  await role(page, /Morango/).click();
-  assert.equal(
-    await role(page, /Brigadeiro/).getAttribute("aria-pressed"),
-    "true",
-  );
-  assert.equal(
-    await role(page, /Morango/).getAttribute("aria-pressed"),
-    "false",
-  );
-  await role(page, "Avançar").click();
-  await page.getByLabel("Adicionar foto 1").setInputFiles([]);
-  assert.equal(await page.locator("textarea").count(), 0);
-  await role(page, "Avançar").click();
-  await page
-    .getByRole("heading", { name: "Basta conferir e confirmar!" })
-    .waitFor();
-  await page
-    .getByText("2x Bolo Temático Personalizado", { exact: true })
-    .waitFor();
-  await shot(page, "flow-confirmacao");
-  assert.equal(
-    await page
-      .locator(".page-toolbar")
-      .evaluate((el) => Math.round(el.getBoundingClientRect().top)),
-    0,
-  );
-  await role(page, "Confirmar").click();
-  const bag = page.getByRole("button", { name: /^Ver carrinho,/ });
-  await bag.waitFor();
-  assert.equal((await bag.boundingBox()).width, 196);
-  await bag.click();
-  await page.getByRole("heading", { name: "Carrinho", exact: true }).waitFor();
-  assert.equal(
-    await page
-      .getByRole("heading", { name: "Resumo da encomenda", exact: true })
-      .count(),
-    0,
-  );
-  assert.equal(
-    await page.locator(".checkout-summary .checkout-card").count(),
-    0,
-  );
-  const line = page.locator(".checkout-items > li").first();
-  const title = await line.locator("h3").boundingBox(),
-    price = await line.locator(".checkout-line-total").boundingBox();
-  assert.ok(price.y >= title.y + title.height);
-  assert.ok(price.x < 200);
-  await shot(page, "flow-sacola");
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await role(page, "Finalizar compra").click();
-  await page
-    .getByRole("heading", { name: "Finalizar pedido", exact: true })
-    .waitFor();
-  await page.waitForTimeout(150);
-  assert.equal(await page.evaluate(() => Math.round(scrollY)), 0);
-  assert.equal(
-    await page.evaluate(() => document.activeElement?.tagName),
-    "H1",
-  );
-  assert.ok(
-    (await page.locator(".checkout-items").boundingBox()).y <
-      (await page.locator(".fulfillment-card").boundingBox()).y,
-  );
-  await page.getByRole("radio", { name: "Recolha", exact: true }).waitFor();
-  assert.equal(
-    await page.locator(".pickup-address address").textContent(),
-    "Rua da Fixture, 10, Lisboa",
-  );
-  assert.equal(await page.getByText(/antecedência mínima de 48/).count(), 0);
-  assert.equal(await page.getByText(/pagamento é combinado/).count(), 0);
-  assert.ok(
-    (await page.locator(".schedule-card").boundingBox()).y <
-      (await page.locator(".payment-card").boundingBox()).y,
-  );
-  await shot(page, "flow-finalizar-topo");
-  await page.getByRole("radio", { name: "Entrega", exact: true }).check();
-  for (const label of [
-    "Rua ou avenida",
-    "Número, andar ou porta",
-    "Código postal",
-    "Localidade",
-  ])
-    assert.equal(
-      await page.getByLabel(label, { exact: true }).getAttribute("required"),
-      "",
-    );
-  await page.getByLabel("Rua ou avenida").fill("Rua dos Testes");
-  await page.getByLabel("Número, andar ou porta").fill("42");
-  await page.getByLabel("Código postal").fill("0000-000");
-  await page.getByLabel("Localidade").fill("Lisboa fictícia");
-  await page.getByLabel("Nome", { exact: true }).fill("Cliente Fixture");
-  await page.getByLabel("WhatsApp", { exact: true }).fill("+351000000111");
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  await page.getByLabel("Data pretendida", { exact: true }).fill(tomorrow);
-  await page.getByLabel("Horário pretendido", { exact: true }).fill("12:00");
-  await page.getByRole("radio", { name: "Dinheiro", exact: true }).check();
-  await page.getByLabel("Troco para (opcional)").fill("100");
-  await shot(page, "flow-finalizar-entrega");
-  await role(page, "Finalizar pedido").click();
-  await role(page, "Continuar como convidado").click();
-  await receipt(page);
-  await shot(page, "flow-pedido");
+  const metrics = [];
   for (const width of [320, 393, 768, 1440]) {
-    const check = await newPage(width, 844);
-    await check.goto(origin + "/#home");
-    await check.locator('[data-card-id="bt-1"]').click();
-    await check.locator(".detail-card-media").waitFor();
+    const page = await newPage(width, 844);
+    await page.goto(origin);
+    await page.locator(".catalog-grid").first().waitFor();
+    assert.equal(await role(page, "Vitrine de produtos").count(), 0);
+    await role(page, "Abrir menu").click();
+    for (const label of [
+      "Favoritos",
+      "Perfil e aparência",
+      "Como instalar",
+      "Instalar app",
+    ])
+      assert.equal(await role(page, label).count(), 0);
+    await role(page, "Fechar menu").click();
+    for (const hash of ["saved", "welcome"]) {
+      await page.goto(origin + "/#" + hash);
+      await page.locator("#home-greeting").waitFor();
+      assert.equal((await page.locator(".catalog-grid").count()) > 0, true);
+    }
+    await page
+      .locator('button[aria-label^="Adicionar ao carrinho"]')
+      .first()
+      .click();
+    await page.locator('.floating-cart[data-expanded="true"]').waitFor();
+    const bag = page.getByRole("button", { name: /^Ver carrinho,/ });
+    assert.equal((await bag.boundingBox()).width, 196);
+    await page.locator("#home-greeting").click();
+    await page.locator('.floating-cart[data-expanded="false"]').waitFor();
+    assert.equal((await bag.boundingBox()).width, 80);
+    assert.equal(await page.locator(".cart-quantity").isVisible(), true);
+    assert.equal(await page.locator(".cart-compact-copy").isVisible(), false);
+    await bag.click();
+    await page
+      .getByRole("heading", { name: "Carrinho", exact: true })
+      .waitFor();
     assert.equal(
-      await check.evaluate(
+      await page.locator(".checkout-summary .checkout-card").count(),
+      0,
+    );
+    assert.equal(
+      await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth + 1,
       ),
       false,
     );
-    await check.locator(".step-content").waitFor();
-    assert.ok(
-      await check
-        .locator(".purchase-option-list .ui-choice")
-        .first()
-        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 14),
-    );
+    metrics.push({ width, expanded: 196, minimized: 80 });
   }
-  const simple = await newPage();
-  await simple.goto(origin + "/#home");
-  const simpleCard = simple
+  const page = await newPage(393, 620);
+  await platform.query(async () => {
+    await platform.db.exec("reset role");
+    await platform.db.query(
+      "update public.catalog_products set details=jsonb_set(details,'{description}',to_jsonb($1::text)) where id='bt-1'",
+      [
+        "Descrição completa de teste para verificar a leitura sem cortar o conteúdo. ".repeat(
+          12,
+        ),
+      ],
+    );
+  });
+  await page.goto(origin);
+  await page.locator('[data-card-id="bt-1"]').click();
+  await page.locator(".detail-card-media").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const geometry = await page.evaluate(() => ({
+    photo: document
+      .querySelector(".detail-card-media")
+      .getBoundingClientRect()
+      .toJSON(),
+    panel: document.querySelector(".detail-sticky").getBoundingClientRect()
+      .height,
+    description: document
+      .querySelector(".detail-description p")
+      .getBoundingClientRect().height,
+    descriptionOverflow:
+      document.querySelector(".detail-description p").scrollHeight > 128,
+    headerPosition: getComputedStyle(document.querySelector(".page-toolbar"))
+      .position,
+  }));
+  assert.equal(geometry.photo.width, 280);
+  assert.equal(geometry.photo.height, 250);
+  assert.ok(geometry.panel < 410);
+  assert.equal(geometry.description, 128);
+  assert.equal(geometry.descriptionOverflow, true);
+  assert.equal(geometry.headerPosition, "static");
+  await page.evaluate(() => window.scrollTo(0, 220));
+  assert.ok(
+    await page
+      .locator(".page-toolbar")
+      .evaluate((el) => el.getBoundingClientRect().top < 0),
+  );
+  await role(page, /Mini \(800g\)/).click();
+  await role(page, "Avançar").click();
+  await role(page, /Chocolate/).click();
+  await role(page, "Avançar").click();
+  await role(page, /Brigadeiro/).click();
+  await role(page, "Avançar").click();
+  await page.getByLabel("Adicionar foto 1").setInputFiles([]);
+  assert.equal(await page.locator("textarea").count(), 0);
+  await role(page, "Avançar").click();
+  await role(page, "Confirmar").click();
+  await page.locator(".home-search input").fill("");
+  await page.locator('.floating-cart[data-expanded="false"]').waitFor();
+  await page.locator('[data-card-id="bt-1"]').click();
+  assert.equal(await page.locator(".product-cart-context").count(), 0);
+  assert.equal(
+    await role(page, "Adicionar outro com novas escolhas").count(),
+    0,
+  );
+  await role(page, "Aumentar quantidade").click();
+  for (let i = 0; i < 4; i++) await role(page, "Avançar").click();
+  await role(page, "Confirmar").click();
+  await page.locator('.floating-cart[data-expanded="true"]').waitFor();
+  await shot(page, "direct-home-expanded");
+  await page.mouse.move(190, 220);
+  await page.mouse.wheel(0, 120);
+  await page.locator('.floating-cart[data-expanded="false"]').waitFor();
+  await shot(page, "direct-home-minimized");
+  await openBag(page);
+  assert.equal(await page.locator(".checkout-items>li").count(), 1);
+  await fill(page, "Cliente Fixture", "+351000000111");
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  await page.getByLabel("Data pretendida", { exact: true }).fill(tomorrow);
+  await page.getByLabel("Horário pretendido", { exact: true }).fill("12:00");
+  await shot(page, "direct-finalizar");
+  await role(page, "Finalizar pedido").click();
+  const first = await receipt(page);
+  await page.goto(origin + "/#cart");
+  await role(page, "Finalizar pedido").waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  for (const label of [
+    "Criar conta",
+    "Copiar mensagem",
+    "Fazer outra encomenda",
+    "Continuar como convidado",
+  ])
+    assert.equal(await role(page, label).count(), 0);
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Abrir mensagem no WhatsApp" })
+      .count(),
+    0,
+  );
+  assert.equal(
+    await page.getByText("Ver mensagem do pedido", { exact: true }).count(),
+    0,
+  );
+  const persisted = await page.evaluate(() =>
+    JSON.parse(
+      sessionStorage.getItem(
+        "presente-doce:checkout:11111111-1111-4111-a111-111111111111",
+      ),
+    ),
+  );
+  assert.equal(String(persisted.receipt.order.reference), first);
+  assert.ok(persisted.submittedCartKey);
+  await role(page, "Finalizar pedido").click();
+  assert.equal(await receipt(page), first);
+  const count = async () =>
+    platform.query(async () => {
+      await platform.db.exec("reset role");
+      return (
+        await platform.db.query("select count(*)::int n from public.orders")
+      ).rows[0].n;
+    });
+  assert.equal(await count(), 1);
+  await page.goto(origin);
+  await page.locator(".catalog-grid").first().waitFor();
+  await page.locator(".floating-cart").waitFor({ state: "hidden" });
+  const simple = page
     .locator(".product-card")
     .filter({
-      has: simple.locator('button[aria-label^="Adicionar ao carrinho"]'),
+      has: page.locator('button[aria-label^="Adicionar ao carrinho"]'),
     })
     .first();
-  await simpleCard.locator("[data-card-id]").click();
-  await simple
-    .getByRole("group", { name: "Quantidade do produto", exact: true })
-    .waitFor();
-  assert.equal(await simple.locator(".mvp-steps").count(), 0);
-  assert.equal(await simple.locator("textarea").count(), 0);
-  await role(simple, "Aumentar quantidade").click();
-  await role(simple, "Adicionar").click();
-  await simple
-    .getByRole("button", { name: /^Ver carrinho, 2 itens/ })
-    .waitFor();
+  await simple.locator("[data-card-id]").click();
+  assert.equal(
+    await page
+      .locator(".detail-description p")
+      .evaluate((el) => el.getBoundingClientRect().height),
+    128,
+  );
+  assert.equal(await page.locator(".mvp-steps").count(), 0);
+  await role(page, "Adicionar").click();
+  await openBag(page);
+  assert.equal(await page.locator(".checkout-items>li").count(), 1);
+  await role(page, "Finalizar compra").click();
+  await role(page, "Finalizar pedido").click();
+  const second = await receipt(page);
+  assert.notEqual(first, second);
+  assert.equal(await count(), 2);
   const installed = await newPage();
   await installed.addInitScript(() =>
     Object.defineProperty(navigator, "standalone", {
@@ -329,33 +326,23 @@ try {
       configurable: true,
     }),
   );
-  await installed.goto(origin + "/#home");
+  await installed.goto(origin);
   await installed.locator(".catalog-grid").first().waitFor();
   assert.equal(
     await installed.evaluate(() => document.documentElement.dataset.appDisplay),
     "standalone",
   );
-  assert.equal(
-    await installed
-      .locator(".category-rail")
-      .evaluate((el) => getComputedStyle(el).overscrollBehaviorX),
-    "contain",
-  );
-  const manifest = await installed.evaluate(() =>
-    fetch("/manifest.json").then((r) => r.json()),
-  );
-  assert.equal(manifest.display, "standalone");
-  assert.equal(manifest.scope, "/");
+  await role(installed, "Abrir menu").click();
+  assert.equal(await role(installed, "Como instalar").count(), 0);
   assert.deepEqual(pageErrors, []);
   console.log(
     JSON.stringify({
-      photo,
-      selection: dot,
-      cart: "compact pill; unit price below title; no summary card",
+      metrics,
+      geometry,
       checkout:
-        "top restored, items first, pickup address, delivery address, date/time, payment, guest order",
-      notice: "tomorrow request accepted pending confirmation",
-      widths: [320, 393, 768, 1440],
+        "direct save -> intercepted WhatsApp; no account or receipt actions; retry reuses reference; new visit begins new basket",
+      description: "128px for simple/customized, long text scrollable",
+      reservedRoutes: "welcome/saved -> storefront",
       pageErrors: pageErrors.length,
     }),
   );

@@ -1569,3 +1569,107 @@ body {
   min-height: 32px;
   padding: 0;
 }
+
+/* 28/11: simplified direct purchase; product header scrolls with the page. */
+.mvp-product-detail > .page-toolbar {
+  position: static;
+  top: auto;
+  min-height: 52px;
+  padding: 4px 16px;
+  padding-top: max(4px, env(safe-area-inset-top));
+}
+.mvp-product-detail .product-card[data-variant="detail"] {
+  padding: 8px 24px 12px;
+}
+.mvp-product-detail .detail-card-copy {
+  gap: 6px;
+  padding-top: 8px;
+}
+.mvp-product-detail .detail-card-copy h1 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.mvp-product-detail .detail-card-copy > p {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.mvp-product-detail .detail-price {
+  font-size: 23px;
+}
+.mvp-product-detail .detail-description p {
+  height: 128px;
+  min-height: 128px;
+  max-height: 128px;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mvp-product-detail .detail-description p:focus-visible {
+  outline: 2px solid var(--pd-color-brand);
+  outline-offset: 2px;
+}
+.floating-cart,
+.with-management .floating-cart {
+  width: 80px;
+}
+.floating-cart .cart-summary {
+  width: 80px;
+  grid-template-columns: 22px 24px;
+  gap: 8px;
+  transition: width 180ms ease;
+}
+.floating-cart .cart-compact-copy {
+  display: none;
+}
+.floating-cart[data-expanded="true"],
+.with-management .floating-cart[data-expanded="true"] {
+  width: 196px;
+}
+.floating-cart[data-expanded="true"] .cart-summary {
+  width: 196px;
+  grid-template-columns: 22px minmax(0, 1fr) 24px;
+  gap: 10px;
+}
+.floating-cart[data-expanded="true"] .cart-compact-copy {
+  display: grid;
+}
+.checkout-page[data-phase="checkout"] .checkout-finalize-button {
+  display: flex;
+}
+.checkout-page[data-phase="checkout"]::after {
+  content: "";
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(92px + env(safe-area-inset-bottom));
+  z-index: 45;
+  background: var(--pd-color-surface);
+  box-shadow: 0 -3px 12px #0001;
+  pointer-events: none;
+}
+.checkout-page[data-phase="checkout"] .checkout-total {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: max(32px, calc((100vw - 696px) / 2));
+  z-index: 51;
+  display: grid;
+  gap: 4px;
+  border: 0;
+}
+.checkout-handoff-status {
+  font-size: 14px;
+  margin-top: 12px;
+}
+@media (max-width: 359px) {
+  .checkout-page[data-phase="checkout"] .checkout-total {
+    left: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-cart .cart-summary {
+    transition: none;
+  }
+}

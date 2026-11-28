@@ -467,21 +467,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       <div className="detail-content">
         <section className="detail-description">
           <h2 className="type-section">Descrição</h2>
-          <p>{product.description}</p>
+          <p tabIndex={0} aria-label="Descrição do produto">
+            {product.description}
+          </p>
         </section>
-        {editingItem && onStartAnother && (
-          <div className="product-cart-context">
-            <p>Está a editar um item do carrinho.</p>
-            <button
-              type="button"
-              className="ui-secondary"
-              onClick={onStartAnother}
-            >
-              <Plus size={16} />
-              Adicionar outro com novas escolhas
-            </button>
-          </div>
-        )}
         {hasSteps && (
           <ProductChoices
             groups={groups}
