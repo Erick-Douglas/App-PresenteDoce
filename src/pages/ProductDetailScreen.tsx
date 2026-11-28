@@ -1,3 +1,6 @@
+import { ProductCard, ProductPhoto } from "../components/ProductCard";
+import { ReferenceStep } from "../components/ReferenceStep";
+import type { OrderReferences } from "../config/types";
 import { ProductChoices } from "../components/ProductChoices";
 import {
   optionsExtra,
@@ -9,6 +12,8 @@ import {
   ArrowLeft,
   Check,
   Heart,
+  Menu,
+  Star,
   Minus,
   Plus,
   ShoppingCart,
@@ -32,6 +37,7 @@ interface ProductDetailScreenProps {
   onAddToCart: (
     product: Product,
     options: {
+      references?: OrderReferences;
       sauce?: string;
       observations?: string;
       quantity?: number;
@@ -52,6 +58,7 @@ interface ProductDetailScreenProps {
     oldCartId: string,
     product: Product,
     options: {
+      references?: OrderReferences;
       sauce?: string;
       observations?: string;
       quantity?: number;
@@ -74,6 +81,7 @@ interface ProductDetailScreenProps {
   favorites: string[];
   onNavigate: (view: View) => void;
   onBack: () => void;
+  onOpenMenu: () => void;
   categoryId?: string;
   onEditProduct?: (id: string) => void;
 }
@@ -209,12 +217,16 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   favorites,
   onNavigate,
   onBack,
+  onOpenMenu,
   onEditProduct,
   categoryId,
 }) => {
   const { settings, stock } = useStore();
-  const hasGeneric = product.optionGroups !== undefined;
+  const hasGeneric = product.optionGroups !== undefined || Boolean(product.referenceStep && productOrderMode(product) === "simple");
   const groups = product.optionGroups ?? [];
+  const [referenceBusy, setReferenceBusy] = useState(false);
+  const [references, setReferences] = useState<OrderReferences>(() => editingItem?.references ?? { draft: crypto.randomUUID(), text: "", photos: [] });
+  const [legacyStep, setLegacyStep] = useState(0);
   const cleanSelections = (value: Selections): Selections =>
     Object.fromEntries(
       groups.map((g) => [
@@ -369,7 +381,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     product.variants?.find((v) => v.label === variant)?.maxFlavors ??
     product.flavors?.length ??
     0;
-  const canAdd =
+  const canAdd = product.published !== false &&
     (preorderOnly || saleMode !== "ready" || quantity <= available) &&
     (!hasGeneric || !optionsError) &&
     (hasGeneric || !hasBoxOptions || selectedFlavors.length <= flavorLimit) &&
@@ -380,13 +392,20 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           massa !== "" &&
           recheio1 !== ""));
 
+  const attachment = product.referenceStep && (references.text.trim() || references.photos.length) ? references : undefined;
+  const legacySteps = (hasBoxOptions ? (product.flavors?.length ? 2 : 1) : 3) + Number(!!product.referenceStep);
+  const legacyValid = hasBoxOptions
+    ? (legacyStep === 0 ? !!variant : selectedFlavors.length <= flavorLimit)
+    : [!!tamanho, !!massa, !!recheio1][legacyStep] ?? true;
+  const guided = isConfiguravel || groups.length > 0 || Boolean(product.referenceStep);
   const handleAdd = () => {
-    if (!canAdd) return;
+    if (!canAdd || referenceBusy) return;
     if (hasGeneric) {
       const next = {
         mode: "preorder" as const,
         selections,
         observations,
+        references: attachment,
         quantity,
         basePrice: product.price,
       };
@@ -406,6 +425,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           variant,
           selectedFlavors,
           observations,
+          references: attachment,
           quantity,
         }
       : {
@@ -414,6 +434,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           recheio1,
           recheio2,
           observations,
+          references: attachment,
           quantity,
           tamanho,
           tema,
@@ -431,6 +452,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           mode: preorderOnly ? "preorder" : saleMode,
           sauce,
           observations,
+          references: attachment,
           quantity,
         });
       }
@@ -442,6 +464,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           mode: preorderOnly ? "preorder" : saleMode,
           sauce,
           observations,
+          references: attachment,
           quantity,
         });
       }
@@ -456,105 +479,37 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="min-h-screen bg-subtle"
+      className="product-detail-page"
     >
-      {/* Botões flutuantes */}
-      <div className="product-detail-toolbar fixed top-[env(safe-area-inset-top)] inset-x-0 z-50 flex justify-between items-center p-3 pointer-events-none gap-2">
-        <button
-          type="button"
-          aria-label="Voltar"
-          onClick={onBack}
-          className="product-detail-action pointer-events-auto"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label="Favorito"
-          aria-pressed={isFav}
-          data-active={isFav}
-          onClick={(e) => {
-            onToggleFavorite(product.id, e);
-            setFavoriteNotice(
-              isFav ? "Removido dos favoritos" : "Guardado nos favoritos",
-            );
-          }}
-          className="product-detail-action product-favorite-action pointer-events-auto"
-        >
-          <Heart
-            size={16}
-            className={isFav ? "fill-current" : ""}
-            aria-hidden="true"
-          />
-        </button>
-      </div>
-
-      <div
-        role="status"
-        className="favorite-notice"
-        data-visible={!!favoriteNotice}
-      >
-        {favoriteNotice}
-      </div>
-
-      {/* Layout: mobile stack / desktop 2 colunas */}
-      <div className="max-w-[1100px] mx-auto flex flex-col md:flex-row md:items-start">
-        {/* ── Imagem ── */}
-        <div className="md:sticky md:top-0 md:h-screen md:w-[42%] shrink-0">
-          <div className="aspect-square md:h-screen md:w-full w-full bg-muted-fill">
-            <img
-              src={hero}
-              alt={product.name}
-              className="w-full h-full object-contain"
-              referrerPolicy="no-referrer"
-            />
+      <div className="detail-sticky">
+        <header className="detail-toolbar" aria-label="Navegação da ficha">
+          <button type="button" className="detail-control" onClick={onBack} aria-label="Voltar"><ArrowLeft size={22} strokeWidth={1.6} /></button>
+          <span>Detalhes</span>
+          <button type="button" className="detail-control" onClick={onOpenMenu} aria-label="Abrir menu"><Menu size={25} strokeWidth={1.5} /></button>
+        </header>
+        <ProductCard variant="detail" className="detail-product-card">
+          <div className="detail-photo-frame">
+            <ProductPhoto src={hero} alt={product.name} className="detail-photo" eager />
+            {typeof product.rating === "number" && product.rating > 0 && (
+              <span className="detail-rating"><Star size={14} fill="currentColor" aria-hidden="true" /><span>{product.rating.toFixed(1)}</span></span>
+            )}
+            {onEditProduct && <>
+              <ProductEditButton product={product} onEdit={onEditProduct} overlay />
+              <span className="publication-badge" data-published={product.published !== false}>{product.published === false ? "Rascunho" : "Publicado"}</span>
+            </>}
           </div>
-        </div>
-
-        {/* ── Formulário ── */}
-        <div className="flex-1 md:overflow-y-auto md:h-screen">
-          <div className="relative -mt-16 md:mt-0 rounded-t-[32px] md:rounded-t-none overflow-hidden bg-surface shadow-[0_-12px_40px_rgba(0,0,0,0.06)] md:shadow-none pb-36">
-            {/* Cabeçalho: nome, descrição, preço */}
-            <div className="px-6 pt-4 pb-4 bg-surface border-b border-black/[0.04]">
-              <div className="flex gap-2 mb-2 flex-wrap">
-                {product.isNew && (
-                  <span className="module-badge">Novidade</span>
-                )}
-              </div>
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-                <h1 className="type-page text-on-surface">{product.name}</h1>
-                <ProductEditButton product={product} onEdit={onEditProduct} />
-              </div>
-              <p className="text-sm text-muted leading-relaxed mb-3">
-                {product.description}
-              </p>
-
-              {/* Preço total — bem visível */}
-              <div className="flex items-baseline gap-2">
-                {isConfiguravel &&
-                ((hasBoxOptions && !variant) ||
-                  (!hasBoxOptions && !tamanho)) ? (
-                  <span className="text-sm text-muted">
-                    Selecione uma opção para ver o preço
-                  </span>
-                ) : (
-                  <>
-                    <span className="type-page text-primary tabular-nums">
-                      {formatEuros(calculatedPrice)}
-                    </span>
-                    {quantity > 1 && (
-                      <span className="text-xs text-muted">{quantity}x</span>
-                    )}
-                    {isConfiguravel &&
-                      ((hasBoxOptions && variant) ||
-                        (!hasBoxOptions && tamanho)) && (
-                        <span className="text-xs text-muted">estimado</span>
-                      )}
-                  </>
-                )}
-              </div>
-            </div>
-
+          <div className="detail-product-copy">
+            <h1>{product.name}</h1>
+            <p className="detail-category">{product.category}</p>
+            <p className="detail-price">{formatEuros(calculatedPrice || product.price)}</p>
+          </div>
+        </ProductCard>
+      </div>
+      <div className="detail-scroll">
+        <section className="detail-description" aria-labelledby="detail-description-title">
+          <h2 id="detail-description-title">Descrição</h2>
+          <p>{product.description}</p>
+        </section>
             {editingItem && onStartAnother && (
               <div className="product-cart-context">
                 <p>Está a editar um item do carrinho.</p>
@@ -569,30 +524,25 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
               </div>
             )}
 
-            {hasGeneric && (
-              <>
-                <ProductChoices
-                  groups={groups}
-                  selections={selections}
-                  onChange={setSelections}
-                />
-                <Section title="Observações" optional>
-                  <textarea
-                    className="ui-field min-h-20 resize-y"
-                    aria-label="Observações do produto"
-                    maxLength={300}
-                    value={observations}
-                    onChange={(e) => setObservations(e.target.value)}
-                    placeholder="Algum pedido especial?"
-                  />
-                </Section>
-              </>
+            {hasGeneric && (groups.length > 0 || product.referenceStep) && (
+              <ProductChoices groups={groups} selections={selections} onChange={setSelections}
+                referenceStep={product.referenceStep ? <ReferenceStep value={references} onChange={setReferences} onBusy={setReferenceBusy} /> : undefined}
+                referenceSummary={attachment ? [attachment.text, attachment.photos.length ? attachment.photos.length + " foto(s)" : ""].filter(Boolean).join(" · ") : undefined}
+                canConfirm={canAdd && !referenceBusy} onConfirm={handleAdd} busy={referenceBusy} />
             )}
+            {isConfiguravel && <section className="detail-step-card">
+              <div className="detail-step-navigation detail-legacy-navigation">
+                {legacyStep < legacySteps ? <>
+                  <button type="button" className="detail-control" aria-label="Etapa anterior" disabled={legacyStep === 0 || referenceBusy} onClick={() => setLegacyStep(legacyStep - 1)}>←</button>
+                  <span aria-live="polite">{legacyStep + 1} de {legacySteps}</span>
+                  <button type="button" className="detail-control" aria-label="Avançar para a próxima etapa" disabled={!legacyValid || referenceBusy} onClick={() => setLegacyStep(legacyStep + 1)}>→</button>
+                </> : <h2 className="type-item">Basta conferir e confirmar!</h2>}
+              </div>
             {/* ── BRIGADEIROS / SALGADOS ── */}
-            {isConfiguravel && hasBoxOptions && (
+            {isConfiguravel && hasBoxOptions && legacyStep < 2 && (
               <div className="divide-y divide-black/[0.06]">
                 {/* Tamanho da Caixa / Quantidade */}
-                <Section
+                {legacyStep === 0 && <Section
                   title={
                     orderMode === "salgados"
                       ? "Selecione a quantidade"
@@ -617,10 +567,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
                       }}
                     />
                   ))}
-                </Section>
+                </Section>}
 
                 {/* Sabores / Opções */}
-                {product.flavors && product.flavors.length > 0 && (
+                {legacyStep === 1 && product.flavors && product.flavors.length > 0 && (
                   <Section
                     title={
                       orderMode === "salgados"
@@ -668,28 +618,14 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
                   </Section>
                 )}
 
-                {/* Observações */}
-                <Section
-                  title="Observações"
-                  optional
-                  hint="Ex: Quero 10 de Ninho e 15 de Brigadeiro"
-                >
-                  <textarea
-                    value={observations}
-                    maxLength={300}
-                    onChange={(e) => setObservations(e.target.value)}
-                    placeholder="Especifique quantidades ou outros detalhes aqui..."
-                    className="w-full h-24 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-                  />
-                </Section>
               </div>
             )}
 
             {/* ── BOLOS TEMÁTICOS ── */}
-            {isConfiguravel && !hasBoxOptions && (
+            {isConfiguravel && !hasBoxOptions && legacyStep < 3 && (
               <div className="divide-y divide-black/[0.06]">
                 {/* Tamanho */}
-                <Section title="Selecione o tamanho" done={!!tamanho}>
+                {legacyStep === 0 && <Section title="Selecione o tamanho" done={!!tamanho}>
                   {tamanhos.map((t) => (
                     <RadioRow
                       key={t.label}
@@ -699,10 +635,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
                       onClick={() => setTamanho(t.label)}
                     />
                   ))}
-                </Section>
+                </Section>}
 
                 {/* Massa */}
-                <Section title="Selecione a massa" done={!!massa}>
+                {legacyStep === 1 && <Section title="Selecione a massa" done={!!massa}>
                   {MASSAS_BT.map((m) => (
                     <RadioRow
                       key={m.label}
@@ -712,10 +648,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
                       onClick={() => setMassa(m.label)}
                     />
                   ))}
-                </Section>
+                </Section>}
 
                 {/* Recheio */}
-                <Section
+                {legacyStep === 2 && <Section
                   title="Escolha o recheio"
                   done={!!recheio1}
                   hint="Até 2 opções. Clique 2x no mesmo para usar só ele."
@@ -734,23 +670,26 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
                       />
                     );
                   })}
-                </Section>
+                </Section>}
 
-                {/* Tema */}
-
-                {/* Observações */}
-                <Section title="Observações" optional>
-                  <textarea
-                    value={observations}
-                    maxLength={300}
-                    onChange={(e) => setObservations(e.target.value)}
-                    placeholder="Alguma informação adicional?"
-                    className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-                  />
-                </Section>
               </div>
             )}
 
+              {product.referenceStep && legacyStep === legacySteps - 1 && (
+                <div className="detail-reference-step">
+                  <h2 className="type-item">Referências</h2>
+                  <ReferenceStep value={references} onChange={setReferences} onBusy={setReferenceBusy} />
+                </div>
+              )}
+              {legacyStep === legacySteps ? <div className="detail-step-summary">
+                <p>{[variant || tamanho, massa, recheio1, recheio2, ...selectedFlavors].filter(Boolean).join(" · ")}</p>
+                {attachment && <p>{attachment.text || attachment.photos.length + " foto(s) de referência"}</p>}
+                <div className="form-actions">
+                  <button type="button" className="ui-secondary" onClick={() => setLegacyStep(0)}>Editar</button>
+                  <button type="button" className="ui-primary" disabled={!canAdd} onClick={handleAdd}>Confirmar</button>
+                </div>
+              </div> : <button type="button" className="ui-primary detail-next" disabled={!legacyValid || referenceBusy} onClick={() => setLegacyStep(legacyStep + 1)}>Avançar</button>}
+            </section>}
             {/* ── BOLOS CASEIROS (simples) ── */}
             {!hasGeneric && isSimples && (
               <div className="divide-y divide-black/[0.06]">
@@ -778,13 +717,16 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
                 />
               </Section>
             )}
-          </div>
-        </div>
       </div>
 
       {/* ── Barra de ação fixa ── */}
-      <div className="product-purchase-bar">
+      {!guided && <div className="product-purchase-bar detail-buy-bar">
         <div className="page-width flex flex-wrap items-center gap-2 py-2 sm:gap-4">
+          <button type="button" className="detail-control" aria-label="Favorito" aria-pressed={isFav} onClick={(event) => {
+            onToggleFavorite(product.id, event);
+            setFavoriteNotice(isFav ? "Removido dos favoritos" : "Guardado nos favoritos");
+          }}><Heart size={18} fill={isFav ? "currentColor" : "none"} aria-hidden="true" /></button>
+          <span role="status" className="sr-only">{favoriteNotice}</span>
           {/* Quantidade */}
           <div className="flex shrink-0 items-center rounded-xl bg-muted-fill">
             <button
@@ -830,7 +772,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
             )}
           </button>
         </div>
-      </div>
+      </div>}
     </motion.div>
   );
 };

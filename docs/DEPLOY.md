@@ -73,3 +73,12 @@ Aplicar as migrações 20261121132314 e 20261121132356, publicar store-api v6 e 
 ## Referência vigente para a retomada · 21/11/2026
 
 Base funcional PR #27/main e79ff700e168527f28f9b5534e9de91e42e2ad3a, produção dpl_3ExJx8YJaGD3SDeFbDddUS69xgLz. Autorização atual por store_members e direito de loja; a antiga lista catalog_admins é legado. Migrações até 20261121173213_checkout_customer_birth_date e Edge store-api v7. Não repetir comandos de migração históricos sem verificar o estado remoto. A consolidação documental de encerramento altera somente Markdown; referências de produção deste parágrafo correspondem à última entrega funcional, não ao hash futuro dos documentos.
+
+
+## MVP PD-2811
+
+O Preview usa apenas as variáveis de teste próprias da branch. Quando elas estão ausentes, a Vitrine usa o catálogo de demonstração e o gateway fica indisponível. A produção conserva as variáveis e o domínio existentes.
+
+A promoção requer a migração aditiva de identidade, armazenamento e exposição do MVP, seguida do release da função Edge e do frontend. A função mantém a ação anterior de checkout durante a troca. Conferir o Auth para cadastro confirmado e recuperação com código, com envio a compradores. O ensaio remoto da rodada é em leitura.
+
+Se for necessário reverter, restaurar o deploy anterior da Vercel e a versão anterior de store-api. Preservar vínculos, pedidos e fotos. Para restaurar temporariamente módulos legados no banco, a configuração privada sandbox_mode volta a verdadeiro por mudança operacional explícita. Nenhuma reversão exige apagar dados.

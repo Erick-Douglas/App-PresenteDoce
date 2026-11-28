@@ -17,6 +17,7 @@ const customer = z
     phone: text(30).regex(/^[+0-9 ()-]{6,30}$/),
     email: z.string().email().or(z.literal("")).optional().default(""),
     address: text(500).optional().default(""),
+    delivery_address: z.lazy(() => deliveryAddress).optional(),
     birth_date: z.iso
       .date()
       .refine(
@@ -28,6 +29,18 @@ const customer = z
       .optional(),
   })
   .strict();
+const deliveryAddress = z.object({
+  street: text(180).min(1),
+  number: text(50).min(1),
+  postal_code: text(20).min(1),
+  city: text(80).min(1),
+  complement: text(100).optional(),
+}).strict();
+const referencePhoto = z.object({
+  slot: z.number().int().min(1).max(2),
+  path: text(240),
+  proof: text(160),
+}).strict();
 const configuration = z
   .object({
     selections: z
@@ -40,6 +53,11 @@ const configuration = z
     tema: text(300).optional(),
     selectedFlavors: z.array(text(80)).max(50).optional(),
     observations: text(2000).optional(),
+    references: z.object({
+      draft: uuid,
+      text: text(300),
+      photos: z.array(referencePhoto).max(2).refine((files) => new Set(files.map((file) => file.slot)).size === files.length),
+    }).strict().optional(),
   })
   .strict();
 const order = z
@@ -62,6 +80,7 @@ const order = z
             product_id: text(64).min(1),
             variant: text(100).optional().default(""),
             quantity: z.number().int().min(1).max(1000),
+            expected_unit_cents: z.number().int().positive().optional(),
             mode: z.enum(["ready", "preorder"]),
             configuration: configuration.optional().default({}),
           })
@@ -110,6 +129,7 @@ const product = z
     tags: z.array(text(80)).max(20).optional(),
     topicIds: z.array(uuid).max(20).optional(),
     optionGroups: z.array(optionGroup).max(10).optional(),
+    referenceStep: z.boolean().optional(),
     optionGroupsMode: z.enum(["category", "product"]).optional(),
     orderMode: z.enum(["simple", "cake", "brigadeiros", "salgados"]).optional(),
     configuravel: z.boolean().optional(),
@@ -162,7 +182,7 @@ const settings = z
   })
   .strict();
 
-export type Environment = { url: string; serviceKey: string; origin?: string };
+export type Environment = { url: string; serviceKey: string; origin?: string; sandboxMode?: boolean };
 type Fetcher = typeof fetch;
 class ApiError extends Error {
   status: number;
@@ -446,25 +466,84 @@ export async function handleRequest(
         { method: "POST", body: JSON.stringify(body) },
         userToken,
       );
-    if (action === "checkout") {
+    const verifyUser = async () => {
+      const response = await fetcher(env.url + "/auth/v1/user", {
+        headers: { apikey: env.serviceKey, Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new ApiError(401, "A sessão terminou. Entre novamente.");
+      return response;
+    };
+    const storage = (path: string, body?: unknown) =>
+      fetcher(env.url + "/storage/v1" + path, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { apikey: env.serviceKey, Authorization: "Bearer " + env.serviceKey, "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(15000),
+      });
+    const sign = async (value: string) => {
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey("raw", encoder.encode(env.serviceKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode("order-reference:" + value))), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    };
+    const matchesPhoto = (bytes: Uint8Array, mime: string) =>
+      (mime === "image/jpeg" && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) ||
+      (mime === "image/png" && [137,80,78,71,13,10,26,10].every((byte,i) => bytes[i] === byte)) ||
+      (mime === "image/webp" && [82,73,70,70,87,69,66,80].every((byte,i) => bytes[i < 4 ? i : i + 4] === byte));
+    const clientHash = async () => {
+      const ip = (req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown").split(",").at(-1)!.trim();
+      return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip))), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    };
+    if (action === "reference.permit") {
+      const file = z.object({
+        draft: uuid, slot: z.number().int().min(1).max(2),
+        mime: z.enum(["image/jpeg","image/png","image/webp"]),
+        size: z.number().int().min(1).max(2097152),
+      }).strict().parse(input.payload);
+      const config = await rpc("storefront_config", {});
+      if (config?.store?.id !== store) throw new ApiError(404, "Loja indisponível.");
+      const hash = await clientHash();
+      if (!(await rpc("consume_checkout_limit", { p_store: store, p_client: "ref:" + hash })))
+        throw new ApiError(429, "Muitos envios. Aguarde alguns minutos.");
+      const path = [store,file.draft,file.slot,crypto.randomUUID()].join("/");
+      const upload = await storage("/object/upload/sign/order-references/" + path, {});
+      if (!upload.ok) throw new ApiError(502, "Não foi possível autorizar a foto.");
+      const provider = await upload.json();
+      if (typeof provider.token !== "string" && typeof provider.url !== "string")
+        throw new ApiError(502, "Não foi possível autorizar a foto.");
+      const uploadToken = provider.token || new URL(provider.url, env.url).searchParams.get("token");
+      if (!uploadToken) throw new ApiError(502, "Não foi possível autorizar a foto.");
+      const expires = Math.floor(Date.now() / 1000) + 7200;
+      return reply({ path, uploadToken, proof: expires + "." + await sign(path + ":" + expires) });
+    }
+    if (action === "checkout" || action === "checkout.mvp") {
       const payload = order
         .omit({ customer_id: true, kind: true })
         .parse(input.payload);
-      const ip = (
-        req.headers.get("x-forwarded-for") ||
-        req.headers.get("cf-connecting-ip") ||
-        "unknown"
-      )
-        .split(",")
-        .at(-1)!
-        .trim();
-      const hash = Array.from(
-        new Uint8Array(
-          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)),
-        ),
-      )
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
+      const mvp = action === "checkout.mvp";
+      const buyerId = token ? uuid.parse((await (await verifyUser()).json()).id) : null;
+      const photos = new Set<string>();
+      if (mvp) {
+        if (!payload.delivery_time || !/^\d{9,15}$/.test(payload.customer.phone.replace(/\D/g, "")))
+          throw new ApiError(400, "Confira o WhatsApp e o horário da encomenda.");
+        if (payload.fulfillment === "delivery" && !payload.customer.delivery_address)
+          throw new ApiError(400, "Complete a morada de entrega.");
+        for (const line of payload.items) {
+          if (line.expected_unit_cents === undefined) throw new ApiError(400, "Reveja o preço na sacola.");
+          const references = line.configuration.references;
+          if (!references) continue;
+          for (const photo of references.photos) {
+            const prefix = [store, references.draft, photo.slot, ""].join("/");
+            const [expires, mac, extra] = photo.proof.split(".");
+            if (!photo.path.startsWith(prefix) || !uuid.safeParse(photo.path.slice(prefix.length)).success ||
+                photos.has(photo.path) || extra || !/^\d{10}$/.test(expires) ||
+                mac !== await sign(photo.path + ":" + expires))
+              throw new ApiError(400, "Uma foto de referência é inválida. Substitua ou remova a foto.");
+            photos.add(photo.path);
+          }
+        }
+      }
+      const hash = await clientHash();
       if (
         !(await rpc("consume_checkout_limit", {
           p_store: store,
@@ -477,9 +556,33 @@ export async function handleRequest(
           }),
           { status: 429, headers: { ...headers, "Retry-After": "600" } },
         );
+      // A committed retry can recover its reference even after an upload permission expires.
+      const existing = photos.size ? await rest(
+        "/rest/v1/orders?store_id=eq." + store + "&idempotency_key=eq." + payload.idempotency_key + "&select=id"
+      ) : [];
+      if (!existing.length) {
+        for (const path of photos) {
+          const proof = payload.items.flatMap((item) => item.configuration.references?.photos ?? []).find((file) => file.path === path)?.proof;
+          if (!proof || Number(proof.split(".")[0]) <= Date.now() / 1000)
+            throw new ApiError(400, "A autorização de uma referência expirou. Substitua ou remova a foto.");
+          const file = await storage("/object/authenticated/order-references/" + path);
+          if (!file.ok) throw new ApiError(400, "Não foi possível validar uma foto de referência.");
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (bytes.length < 1 || bytes.length > 2097152 || !matchesPhoto(bytes, file.headers.get("content-type")?.split(";")[0] || ""))
+            throw new ApiError(400, "Uma foto de referência não tem formato ou tamanho permitido.");
+        }
+      }
+      // Keep short-lived upload proof out of order and item snapshots.
+      const itemsToSave = payload.items.map((line) => {
+        const references = line.configuration.references;
+        if (!references) return line;
+        return { ...line, configuration: { ...line.configuration,
+          references: { text: references.text, photos: references.photos.map(({ slot, path }) => ({ slot, path })) },
+        } };
+      });
       const saved = await rpc("checkout_order", {
         p_store: store,
-        p_payload: payload,
+        p_payload: mvp ? { ...payload, items: itemsToSave, checkout_version: 'mvp-2811', verified_buyer: buyerId } : payload,
         p_client: hash,
       });
       const config = await rpc("storefront_config", {});
@@ -518,7 +621,7 @@ export async function handleRequest(
                   .join(", "),
             ),
             ...Object.entries(item.configuration || {})
-              .filter(([k]) => !["selections", "option_labels"].includes(k))
+              .filter(([k]) => !["selections", "option_labels", "references"].includes(k))
               .map(
                 ([k, v]) =>
                   (k === "observations" ? "Observações" : k) +
@@ -544,6 +647,7 @@ export async function handleRequest(
         (saved.delivery_pending
           ? "Subtotal (entrega a confirmar): "
           : "Total validado: ") + fmt(saved.total_cents),
+        saved.delivery_pending ? "Taxa de entrega: A combinar" : "",
         "Sinal previsto: " + fmt(saved.deposit_cents),
         "Aguardo confirmação da confeitaria.",
       ]
@@ -560,14 +664,29 @@ export async function handleRequest(
       });
     }
     if (!token) throw new ApiError(401, "Entre com a conta da loja.");
-    const user = await fetcher(env.url + "/auth/v1/user", {
-      headers: { apikey: env.serviceKey, Authorization: "Bearer " + token },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!user.ok)
-      throw new ApiError(401, "A sessão terminou. Entre novamente.");
+    await verifyUser();
     if (!(await rpc("is_catalog_admin", {}, token)))
       throw new ApiError(403, "Esta conta não gere esta loja.");
+    if (action === "reference.read") {
+      const { orderId, itemId, slot } = z.object({
+        orderId: uuid, itemId: uuid, slot: z.number().int().min(1).max(2),
+      }).strict().parse(input.payload);
+      const [item] = await rest("/rest/v1/order_items?store_id=eq." + store
+        + "&id=eq." + itemId + "&order_id=eq." + orderId + "&select=configuration");
+      const path = item?.configuration?.references?.photos?.find((photo: { slot: number }) => photo.slot === slot)?.path;
+      if (typeof path !== "string" || !path.startsWith(store + "/"))
+        throw new ApiError(404, "Foto não encontrada nesta encomenda.");
+      const signed = await storage("/object/sign/order-references/" + path, { expiresIn: 60 });
+      if (!signed.ok) throw new ApiError(502, "Não foi possível abrir a foto.");
+      const result = await signed.json();
+      const url = result.signedURL ?? result.signedUrl;
+      if (typeof url !== "string" || !url.startsWith("/object/sign/"))
+        throw new ApiError(502, "Não foi possível abrir a foto.");
+      return reply({ url: env.url + "/storage/v1" + url });
+    }
+    const mvpActions = ["order.status", "order.delivery_fee", "product.save"];
+    if (!env.sandboxMode && Object.hasOwn(schemas, action) && !mvpActions.includes(action))
+      throw new ApiError(403, "Este módulo está disponível no sandbox.");
     if (!Object.hasOwn(schemas, action))
       throw new ApiError(400, "Ação desconhecida.");
     const data: any = schemas[action as keyof typeof schemas].parse(

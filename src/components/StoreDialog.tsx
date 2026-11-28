@@ -1,15 +1,23 @@
+import { ArrowLeft, Menu } from "lucide-react";
+import { useStore } from "../features/platform/StoreProvider";
+import { imageUrl } from "../features/products/catalogApi";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export function StoreDialog({
   title,
+  variant,
+  onMenu,
   onClose,
   children,
 }: {
   title: string;
+  variant?: "login";
+  onMenu?: () => void;
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { store } = useStore();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -34,9 +42,18 @@ export function StoreDialog({
         event.preventDefault();
         dismiss();
       }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-y-contain rounded-t-3xl bg-porcelain text-on-surface shadow-2xl backdrop:bg-black/55 sm:inset-0 sm:m-auto sm:max-w-2xl sm:rounded-3xl"
+      data-variant={variant}
+      className="store-surface-dialog fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-y-contain rounded-t-3xl bg-porcelain text-on-surface shadow-2xl backdrop:bg-black/55 sm:inset-0 sm:m-auto sm:max-w-2xl sm:rounded-3xl"
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-primary px-5 py-2 text-on-primary sm:px-7">
+      {variant === "login" ? (
+        <div className="account-masthead">
+          <div className="account-masthead-nav">
+            <button className="store-icon-action" type="button" aria-label="Voltar" onClick={dismiss}><ArrowLeft size={22} /></button>
+            {onMenu && <button className="store-icon-action" type="button" aria-label="Abrir menu" onClick={() => { dismiss(); onMenu(); }}><Menu size={22} /></button>}
+          </div>
+          <img src={imageUrl(store.logo_url)} alt={store.name} width={244} />
+        </div>
+      ) : <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-primary px-5 py-2 text-on-primary sm:px-7">
         <h2 id={titleId} className="type-module">
           {title}
         </h2>
@@ -48,8 +65,9 @@ export function StoreDialog({
         >
           <X size={20} aria-hidden="true" />
         </button>
-      </div>
-      <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-7">
+      </div>}
+      <div className="account-or-dialog-body px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-7">
+        {variant === "login" && <h1 className="account-title" id={titleId}>{title}</h1>}
         {children}
       </div>
     </dialog>

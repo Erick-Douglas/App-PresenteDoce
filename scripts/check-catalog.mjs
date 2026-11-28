@@ -1,11 +1,16 @@
 const env = process.env;
 
-if (env.VITE_CATALOG_SOURCE !== 'supabase') {
+const preview = env.VERCEL_ENV === 'preview';
+const host = (preview ? env.VITE_PREVIEW_SUPABASE_URL ?? '' : env.VITE_CATALOG_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '');
+const key = (preview ? env.VITE_PREVIEW_SUPABASE_PUBLISHABLE_KEY ?? '' : env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
+
+if (preview && host === 'https://gpwcuuqsvnsqudghkylb.supabase.co') {
+  throw new Error('The Preview Supabase project must differ from production.');
+}
+if ((preview && !host && !key) || (!preview && env.VITE_CATALOG_SOURCE !== 'supabase')) {
   if (env.VERCEL_ENV === 'production') throw new Error('Production must use the managed catalog.');
   console.log('Catalog check skipped for the static development catalog.');
 } else {
-  const host = (env.VITE_CATALOG_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? '').trim();
-  const key = (env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(host) || !key.startsWith('sb_publishable_')) {
     throw new Error('Configure the catalog URL and publishable key for this environment.');
   }

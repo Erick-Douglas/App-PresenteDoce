@@ -13,6 +13,8 @@ interface HomeScreenProps extends CatalogActions {
   categories: CatalogCategory[];
   onOpenMenu: () => void;
   isAdmin: boolean;
+  onCartOpen: () => void;
+  cartAdded: boolean;
   catalogNotice: ReactNode;
   presentation: StorePresentation;
   search: string;
@@ -27,6 +29,8 @@ export function HomeScreen({
   categories,
   onOpenMenu,
   isAdmin,
+  onCartOpen,
+  cartAdded,
   catalogNotice,
   presentation,
   search,
@@ -63,13 +67,11 @@ export function HomeScreen({
       exit={{ opacity: 0 }}
       className="min-h-screen bg-porcelain pb-32"
     >
-      <section aria-labelledby="home-greeting" className="store-masthead">
-        <Header onOpenMenu={onOpenMenu} />
-        <div className="page-width pb-7 pt-5 sm:pb-8 sm:pt-7">
+      <section aria-labelledby="home-greeting" className="store-masthead registry-masthead">
+        <Header onOpenMenu={onOpenMenu} onCart={onCartOpen} added={cartAdded} cartCount={actions.cart.reduce((sum,item) => sum + item.quantity,0)} />
+        <div className="page-width storefront-intro">
           <h1 id="home-greeting" className="type-display text-on-strong">
-            {isAdmin
-              ? "Olá, " + presentation.admin_name + "!"
-              : presentation.home_title}
+            {presentation.home_title}
           </h1>
           <p className="mt-1 text-sm text-on-primary">
             {presentation.home_description}
