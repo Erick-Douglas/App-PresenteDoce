@@ -1,5 +1,5 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { ShoppingBag, ChevronRight } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ShoppingBag } from "lucide-react";
 import type { View, CartItem } from "../config/types";
 import { formatEuros } from "../features/checkout/order";
 export function FloatingCart({
@@ -15,40 +15,33 @@ export function FloatingCart({
   isVisible: boolean;
   added?: boolean;
 }) {
-  if (!cart.length) return null;
+  const reduced = useReducedMotion();
+  const quantity = cart.reduce((sum, item) => sum + item.quantity, 0);
   return (
     <AnimatePresence>
-      {isVisible && (
+      {quantity > 0 && isVisible && (
         <motion.div
-          initial={{ y: 24, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 24, opacity: 0 }}
           className="floating-cart"
+          initial={reduced ? false : { y: 16, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 16, opacity: 0 }}
         >
           <motion.button
-            type="button"
             className="cart-summary"
+            type="button"
+            aria-label={
+              "Ver carrinho, " + quantity + " itens, " + formatEuros(cartTotal)
+            }
             onClick={() => onNavigate("cart")}
-            animate={added ? { scale: [1, 1.025, 1] } : { scale: 1 }}
-            transition={{ duration: 0.35 }}
+            animate={added && !reduced ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+            transition={{ duration: 0.3 }}
           >
-            <span className="flex items-center gap-2">
-              <ShoppingBag
-                size={22}
-                strokeWidth={1.7}
-                className="cart-bag-icon"
-              />
-              <span>Ver carrinho</span>
-              <span className="cart-quantity">
-                {cart.reduce((n, i) => n + i.quantity, 0)}
-              </span>
-            </span>
-            <span className="flex items-center gap-2 whitespace-nowrap">
-              <span className="type-price">{formatEuros(cartTotal)}</span>
-              <ChevronRight size={16} />
+            <ShoppingBag size={25} strokeWidth={1.6} aria-hidden="true" />
+            <span className="cart-quantity" aria-hidden="true">
+              {quantity}
             </span>
             <span className="sr-only" role="status">
-              {added ? "Carrinho atualizado" : ""}
+              {added ? "Item adicionado à sacola" : ""}
             </span>
           </motion.button>
         </motion.div>

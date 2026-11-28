@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Menu } from "lucide-react";
+import { PageHeader } from "../components/PageHeader";
 import { CatalogGrid } from "../components/CatalogGrid";
 import type { CartItem, Product, View } from "../config/types";
 
@@ -33,19 +33,11 @@ export function SavedScreen({
       exit={{ opacity: 0 }}
       className="min-h-screen bg-porcelain pb-32"
     >
-      <header className="public-page-header relative border-b border-outline bg-transparent">
-        <div className="mx-auto flex max-w-6xl items-center gap-2.5 px-4 py-3 sm:px-6">
-          <button
-            type="button"
-            aria-label="Abrir menu"
-            onClick={onOpenMenu}
-            className="ui-icon-action masthead-menu"
-          >
-            <Menu size={21} strokeWidth={1.6} aria-hidden="true" />
-          </button>
-          <h1 className="type-module text-primary">Favoritos</h1>
-        </div>
-      </header>
+      <PageHeader
+        title="Favoritos"
+        onBack={() => onNavigate("home")}
+        onMenu={onOpenMenu}
+      />
 
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
         {saved.length ? (

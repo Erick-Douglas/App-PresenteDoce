@@ -1,5 +1,16 @@
 # Changelog
 
+## 28/11/2026 · Revisão de visitante, Live Mode e ficha
+
+- Avatar abre Login; perfil autenticado sem expansão. Login com hierarquia do print e criação de conta preparada; Google/Apple e envio de cadastro aguardam as conexões autorizadas para a próxima etapa.
+- Sacola única inferior direita, contador e feedback acessível, sem duplicação no topo ou barra longa.
+- Espaçamentos compartilhados 16/8 px; saudação, ícone de edição sem fundo/desfoque e retirada de A partir de.
+- Cabeçalho comum e refinamento da sacola/checkout. Ficha compacta, tópicos com largura da descrição e produtos legados no mesmo fluxo por etapas, preservando preço e payload canónicos.
+- Navegação inferior com quatro posições; clientes comuns não recebem navegação administrativa. Módulos fora do MVP continuam indisponíveis.
+
+[Critérios, testes e dependências](docs/PD-2811-REFINAMENTO.md).
+
+
 ## 21/11/2026 · Consolidação documental e passagem para design
 
 - PRD 2.0 consolida produto, escopo, papéis, módulos, regras atuais, arquitetura e etapas futuras.

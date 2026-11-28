@@ -13,10 +13,14 @@ const configuredUrl = String(
 const publicKey = String(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
 ).trim();
-const localFixture = import.meta.env.VITE_LOCAL_MVP_FIXTURE === "true" && window.location.hostname === "127.0.0.1";
-const serviceUrl = localFixture ? window.location.origin : /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(configuredUrl)
-  ? configuredUrl.replace(/\/$/, "")
-  : "";
+const localFixture =
+  import.meta.env.VITE_LOCAL_MVP_FIXTURE === "true" &&
+  window.location.hostname === "127.0.0.1";
+const serviceUrl = localFixture
+  ? window.location.origin
+  : /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(configuredUrl)
+    ? configuredUrl.replace(/\/$/, "")
+    : "";
 export const catalogEnabled =
   import.meta.env.VITE_CATALOG_SOURCE === "supabase";
 export const catalogConfigured =
@@ -57,7 +61,10 @@ const categoryConflict =
   "O catálogo mudou entretanto. Reabra a categoria para obter a versão atual.";
 
 export class StoreRequestError extends Error {
-  constructor(message: string, public readonly status: number) {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
     super(message);
   }
 }
@@ -95,7 +102,8 @@ export async function request<T>(
     cache: "no-store",
   }).catch(() => {
     throw new StoreRequestError(
-      "A ligação demorou demasiado ou foi interrompida. Os dados do formulário foram preservados. Tente novamente.", 0,
+      "A ligação demorou demasiado ou foi interrompida. Os dados do formulário foram preservados. Tente novamente.",
+      0,
     );
   });
   if (!response.ok) {
@@ -233,10 +241,20 @@ async function assertCatalogAdmin(token: string) {
   }
 }
 
-type AuthToken = { access_token?: string; refresh_token?: string; expires_in?: number; identities?: unknown[]; user?: { identities?: unknown[] } };
+type AuthToken = {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  identities?: unknown[];
+  user?: { identities?: unknown[] };
+};
 
-async function accountSession(result: AuthToken, email: string): Promise<CatalogSession | null> {
-  if (!result.access_token || !result.refresh_token || !result.expires_in) return null;
+async function accountSession(
+  result: AuthToken,
+  email: string,
+): Promise<CatalogSession | null> {
+  if (!result.access_token || !result.refresh_token || !result.expires_in)
+    return null;
   return {
     token: result.access_token,
     refreshToken: result.refresh_token,
@@ -246,18 +264,40 @@ async function accountSession(result: AuthToken, email: string): Promise<Catalog
   };
 }
 
-export async function createBuyerAccount(email: string, password: string, captchaToken: string) {
-  const result = await request<AuthToken>("/auth/v1/signup", {
-    method: "POST",
-    body: JSON.stringify({ email, password, ...captchaProof(captchaToken) }),
-  });
+export async function createBuyerAccount(
+  email: string,
+  password: string,
+  captchaToken: string,
+  profile?: Record<string, unknown>,
+) {
+  const result = await request<AuthToken>(
+    "/auth/v1/signup?redirect_to=" +
+      encodeURIComponent(window.location.origin + "/?conta=confirmada#home"),
+    {
+      method: "POST",
+      body: JSON.stringify({
+        email,
+        password,
+        ...(profile ? { data: profile } : {}),
+        ...captchaProof(captchaToken),
+      }),
+    },
+  );
   return accountSession(result, email);
 }
 
-export async function verifyEmailCode(email: string, code: string, type: "signup" | "recovery") {
+export async function verifyEmailCode(
+  email: string,
+  code: string,
+  type: "signup" | "recovery",
+) {
   const result = await request<AuthToken>("/auth/v1/verify", {
     method: "POST",
-    body: JSON.stringify({ email, token: code, type: type === "signup" ? "email" : type }),
+    body: JSON.stringify({
+      email,
+      token: code,
+      type: type === "signup" ? "email" : type,
+    }),
   });
   return accountSession(result, email);
 }
@@ -265,20 +305,35 @@ export async function verifyEmailCode(email: string, code: string, type: "signup
 export function resendSignupCode(email: string, captchaToken: string) {
   return request("/auth/v1/resend", {
     method: "POST",
-    body: JSON.stringify({ email, type: "signup", ...captchaProof(captchaToken) }),
+    body: JSON.stringify({
+      email,
+      type: "signup",
+      ...captchaProof(captchaToken),
+    }),
   });
 }
 
-export async function uploadOrderReference(path: string, uploadToken: string, file: File) {
-  const url = new URL(serviceUrl + "/storage/v1/object/upload/sign/order-references/" + path);
+export async function uploadOrderReference(
+  path: string,
+  uploadToken: string,
+  file: File,
+) {
+  const url = new URL(
+    serviceUrl + "/storage/v1/object/upload/sign/order-references/" + path,
+  );
   url.searchParams.set("token", uploadToken);
   const result = await fetch(url, {
     method: "PUT",
-    headers: { apikey: publicKey, "Content-Type": file.type, "x-upsert": "false" },
+    headers: {
+      apikey: publicKey,
+      "Content-Type": file.type,
+      "x-upsert": "false",
+    },
     body: file,
     signal: AbortSignal.timeout(20000),
   });
-  if (!result.ok) throw new Error("Não foi possível enviar a foto. Pode continuar sem ela.");
+  if (!result.ok)
+    throw new Error("Não foi possível enviar a foto. Pode continuar sem ela.");
 }
 
 export async function redeemManualRecoveryLink(link: string) {
@@ -481,7 +536,12 @@ export function imageUrl(value: string) {
 }
 
 export function toProduct(row: CatalogRow): Product {
-  return { ...row.details, id: row.id, published: row.published, image: imageUrl(row.details.image) };
+  return {
+    ...row.details,
+    id: row.id,
+    published: row.published,
+    image: imageUrl(row.details.image),
+  };
 }
 
 export async function saveProduct(
@@ -524,7 +584,7 @@ export async function deleteProduct(row: CatalogRow, token: string) {
     );
 }
 
-export async function prepareProductImage(file: File, maxDimension=1600) {
+export async function prepareProductImage(file: File, maxDimension = 1600) {
   validateProductImage(file);
   let image: ImageBitmap | HTMLImageElement;
   try {
@@ -576,8 +636,8 @@ export async function prepareProductImage(file: File, maxDimension=1600) {
   return blob;
 }
 
-export async function uploadProductImage(file:File,token:string){
-  const blob=await prepareProductImage(file);
+export async function uploadProductImage(file: File, token: string) {
+  const blob = await prepareProductImage(file);
   const path =
     activeStoreId() +
     "/" +
@@ -591,4 +651,6 @@ export async function uploadProductImage(file:File,token:string){
   return path;
 }
 
-export function avatarImageUrl(path:string){return serviceUrl+"/storage/v1/object/public/account-avatars/"+path;}
+export function avatarImageUrl(path: string) {
+  return serviceUrl + "/storage/v1/object/public/account-avatars/" + path;
+}

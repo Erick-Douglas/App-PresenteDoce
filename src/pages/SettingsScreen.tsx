@@ -1,4 +1,5 @@
 import React from "react";
+import { PageHeader } from "../components/PageHeader";
 import {
   Facebook,
   Instagram,
@@ -22,6 +23,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   mode,
   onOpenMenu,
   aboutText,
+  onNavigate,
 }) => {
   const contactItems = [
     {
@@ -55,19 +57,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       exit={{ opacity: 0, x: -20 }}
       className="min-h-screen pb-32 bg-porcelain"
     >
-      <header className="public-page-header relative flex items-center border-b border-outline bg-transparent px-5 py-2">
-        <button
-          type="button"
-          aria-label="Abrir menu"
-          onClick={onOpenMenu}
-          className="ui-icon-action masthead-menu"
-        >
-          <Menu size={16} aria-hidden="true" />
-        </button>
-        <h1 className="type-module flex-1 pr-9 text-center text-primary">
-          {mode === "about" ? "Sobre nós" : "Contactos"}
-        </h1>
-      </header>
+      <PageHeader
+        title={mode === "about" ? "Sobre nós" : "Contactos"}
+        onBack={() => onNavigate("home")}
+        onMenu={onOpenMenu}
+      />
 
       <div className="page-width space-y-6 py-5">
         {mode === "about" && (

@@ -5,9 +5,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AvatarButton } from "../features/account/AccountProvider";
+import { PageHeader } from "./PageHeader";
 import { motion } from "framer-motion";
-import { ArrowLeft, Menu, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 type Heading = { title: string; onBack?: () => void };
 const Context = createContext<((value: Heading | null) => void) | null>(null);
 export function useAdminHeading(title: string | undefined, onBack: () => void) {
@@ -44,28 +44,11 @@ export function AdminPage({
         exit={{ opacity: 0 }}
         className="admin-page"
       >
-        <header className="store-masthead module-masthead">
-          <div className="page-width">
-            <AvatarButton />
-            <h1 className="type-module">{override?.title ?? title}</h1>
-            <button
-              type="button"
-              aria-label="Voltar"
-              className="store-icon-action"
-              onClick={override?.onBack ?? onBack}
-            >
-              <ArrowLeft size={21} />
-            </button>
-            <button
-              type="button"
-              aria-label="Abrir menu"
-              className="store-icon-action"
-              onClick={onMenu}
-            >
-              <Menu size={21} strokeWidth={1.6} />
-            </button>
-          </div>
-        </header>
+        <PageHeader
+          title={override?.title ?? title}
+          onBack={override?.onBack ?? onBack}
+          onMenu={onMenu}
+        />
         <div
           className={
             "page-width admin-content " + (wide ? "" : "admin-content-narrow")

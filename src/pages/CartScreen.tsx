@@ -1,9 +1,14 @@
+import { buyerSignupEnabled } from "../features/account/signup";
+import { PageHeader } from "../components/PageHeader";
 import { selectedSummary } from "../features/products/options";
 import { ProductCard, ProductCardImage } from "../components/ProductCard";
 import { StoreDialog } from "../components/StoreDialog";
 import { CheckoutAccount } from "./CheckoutAccount";
 import AccountForm from "./AccountForm";
-import { StoreRequestError, type CatalogSession } from "../features/products/catalogApi";
+import {
+  StoreRequestError,
+  type CatalogSession,
+} from "../features/products/catalogApi";
 import { AppSelect } from "../components/AppSelect";
 import {
   ArrowLeft,
@@ -47,7 +52,7 @@ import { checkout, today } from "../features/platform/api";
 import { useStore } from "../features/platform/StoreProvider";
 import type { OrderPayload } from "../features/platform/types";
 
-const customerSignupEnabled = import.meta.env.VITE_CUSTOMER_SIGNUP === "true" || import.meta.env.VITE_LOCAL_MVP_FIXTURE === "true";
+const customerSignupEnabled = buyerSignupEnabled;
 
 type Props = {
   cart: CartItem[];
@@ -56,6 +61,7 @@ type Props = {
   onUpdateQuantity: (id: string, quantity: number) => void;
   onEditItem: (item: CartItem) => void;
   onNavigate: (view: View) => void;
+  onOpenMenu: () => void;
   session: CatalogSession | null;
   onAccount: (session: CatalogSession) => void;
   onNewOrder: () => void;
@@ -80,10 +86,17 @@ function orderPayload(
       email: draft.email.trim(),
       ...(draft.birthDate ? { birth_date: draft.birthDate } : {}),
       address: fulfillment === "delivery" ? address : "",
-      ...(fulfillment === "delivery" ? { delivery_address: {
-        street: draft.street.trim(), number: draft.door.trim(), postal_code: draft.postalCode.trim(),
-        city: draft.city.trim(), complement: draft.complement.trim(),
-      } } : {}),
+      ...(fulfillment === "delivery"
+        ? {
+            delivery_address: {
+              street: draft.street.trim(),
+              number: draft.door.trim(),
+              postal_code: draft.postalCode.trim(),
+              city: draft.city.trim(),
+              complement: draft.complement.trim(),
+            },
+          }
+        : {}),
     },
     notes:
       "Preferência de pagamento: " +
@@ -122,6 +135,7 @@ export function CartScreen({
   onUpdateQuantity,
   onEditItem,
   onNavigate,
+  onOpenMenu,
   session,
   onAccount,
   onNewOrder,
@@ -130,14 +144,21 @@ export function CartScreen({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [feedback, setFeedback] = useState(""),
-    [phase, setPhase] = useState<"bag" | "checkout">(() => draft.intent || draft.receipt ? "checkout" : "bag"),
+    [phase, setPhase] = useState<"bag" | "checkout">(() =>
+      draft.intent || draft.receipt ? "checkout" : "bag",
+    ),
     [dialog, setDialog] = useState<"choice" | "signup" | "login" | null>(null),
     [accountEmail, setAccountEmail] = useState("");
   const inFlight = useRef(false);
   const sent = draft.receipt;
   const currentDay = today(store.timezone);
-  const hasReady = settings.preorder_only === false && cart.some((i) => i.mode === "ready");
-  const notice = Math.max(48, settings.min_notice_hours ?? 48, settings.lead_days * 24);
+  const hasReady =
+    settings.preorder_only === false && cart.some((i) => i.mode === "ready");
+  const notice = Math.max(
+    48,
+    settings.min_notice_hours ?? 48,
+    settings.lead_days * 24,
+  );
   const earliest = earliestSlot(store.timezone, notice);
   const minimum = earliest.date,
     units = cart.reduce(
@@ -172,11 +193,15 @@ export function CartScreen({
     ),
     idempotency_key: "",
   });
-  const dateError = draft.intent?.uncertain || draft.submittedSignature === currentSignature ? "" :
-    slotProblem(date, time, store.timezone, notice) ||
-    dateProblem(date, minimum, hasReady, currentDay, blocks, days, units);
+  const dateError =
+    draft.intent?.uncertain || draft.submittedSignature === currentSignature
+      ? ""
+      : slotProblem(date, time, store.timezone, notice) ||
+        dateProblem(date, minimum, hasReady, currentDay, blocks, days, units);
   const subtotal = orderSubtotal(cart);
-  const includesDelivery = fulfillment === "delivery" || (phase === "bag" && settings.delivery_enabled);
+  const includesDelivery =
+    fulfillment === "delivery" ||
+    (phase === "bag" && settings.delivery_enabled);
   const fee = includesDelivery ? settings.delivery_fee_cents : 0;
   // Preserve the selected eligible day when navigating to an item and back.
   useEffect(() => {
@@ -224,7 +249,12 @@ export function CartScreen({
   );
   function validateForm() {
     if (dateError) throw Error(dateError);
-    if (fulfillment === "delivery" && ![draft.street, draft.door, draft.postalCode, draft.city].every((v) => v.trim()))
+    if (
+      fulfillment === "delivery" &&
+      ![draft.street, draft.door, draft.postalCode, draft.city].every((v) =>
+        v.trim(),
+      )
+    )
       throw Error("Complete a morada de entrega.");
     prepareOrder(cart, { ...draft, time, fulfillment, date, address });
   }
@@ -235,12 +265,15 @@ export function CartScreen({
     setError("");
     try {
       validateForm();
-      if (draft.intent?.uncertain && draft.intent.owner === "guest") void finalize(null);
+      if (draft.intent?.uncertain && draft.intent.owner === "guest")
+        void finalize(null);
       else if (session) void finalize(session);
       else if (draft.intent?.uncertain) setDialog("login");
       else setDialog("choice");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Confira os dados do pedido.");
+      setError(
+        cause instanceof Error ? cause.message : "Confira os dados do pedido.",
+      );
     }
   }
 
@@ -253,30 +286,64 @@ export function CartScreen({
     const owner = account ? "account:" + (account.email || "") : "guest";
     let sentAttempt = false;
     try {
-      const payload = orderPayload(cart, {
-        ...profile,
-        email: account ? account.email || profile.email : "",
-        birthDate: account ? profile.birthDate : "",
-        time,
-      }, fulfillment, date, address, "", settings.preorder_only !== false);
+      const payload = orderPayload(
+        cart,
+        {
+          ...profile,
+          email: account ? account.email || profile.email : "",
+          birthDate: account ? profile.birthDate : "",
+          time,
+        },
+        fulfillment,
+        date,
+        address,
+        "",
+        settings.preorder_only !== false,
+      );
       const signature = JSON.stringify(payload);
-      if (profile.intent?.uncertain && (profile.intent.signature !== signature || profile.intent.owner !== owner))
-        throw new Error("Há um pedido que aguarda confirmação. Retome os mesmos dados e a mesma conta para recuperar a referência.");
-      const key = profile.intent?.signature === signature && profile.intent.owner === owner
-        ? profile.intent.key
-        : crypto.randomUUID();
+      if (
+        profile.intent?.uncertain &&
+        (profile.intent.signature !== signature ||
+          profile.intent.owner !== owner)
+      )
+        throw new Error(
+          "Há um pedido que aguarda confirmação. Retome os mesmos dados e a mesma conta para recuperar a referência.",
+        );
+      const key =
+        profile.intent?.signature === signature &&
+        profile.intent.owner === owner
+          ? profile.intent.key
+          : crypto.randomUUID();
       payload.idempotency_key = key;
-      setDraft((value) => ({ ...value, intent: { signature, key, owner, uncertain: true } }));
+      setDraft((value) => ({
+        ...value,
+        intent: { signature, key, owner, uncertain: true },
+      }));
       setDialog(null);
       sentAttempt = true;
       const saved = await checkout(payload, account?.token);
-      setDraft((value) => ({ ...value, submittedSignature: currentSignature, intent: undefined, receipt: saved }));
+      setDraft((value) => ({
+        ...value,
+        submittedSignature: currentSignature,
+        intent: undefined,
+        receipt: saved,
+      }));
       void reload().catch(() => {});
     } catch (cause) {
-      if (sentAttempt && cause instanceof StoreRequestError && cause.status >= 400 && cause.status < 500 && cause.status !== 401) {
+      if (
+        sentAttempt &&
+        cause instanceof StoreRequestError &&
+        cause.status >= 400 &&
+        cause.status < 500 &&
+        cause.status !== 401
+      ) {
         setDraft((value) => ({ ...value, intent: undefined }));
       }
-      setError(cause instanceof Error ? cause.message : "Não foi possível registar o pedido.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Não foi possível registar o pedido.",
+      );
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -285,27 +352,21 @@ export function CartScreen({
 
   function useNewAccount(account: CatalogSession, profile = draft) {
     onAccount(account);
-    setDraft((value) => ({ ...value, email: profile.email, birthDate: profile.birthDate }));
+    setDraft((value) => ({
+      ...value,
+      email: profile.email,
+      birthDate: profile.birthDate,
+    }));
     void finalize(account, profile);
   }
   return (
     <section className="page-width checkout-page" data-phase={phase}>
-      <header className="checkout-appbar">
-        <button
-          type="button"
-          aria-label={phase === "bag" ? "Voltar ao catálogo" : "Voltar à sacola"}
-          onClick={() => phase === "bag" ? onNavigate("home") : setPhase("bag")}
-          className="ui-icon-action"
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <h1 className="type-module">{phase === "bag" ? "Sacola" : "Finalizar pedido"}</h1>
-        <ShoppingBag
-          size={21}
-          aria-hidden="true"
-          className="checkout-appbar-bag"
-        />
-      </header>
+      <PageHeader
+        title={phase === "bag" ? "Carrinho" : "Finalizar pedido"}
+        backLabel={phase === "bag" ? "Voltar ao catálogo" : "Voltar à sacola"}
+        onBack={() => (phase === "bag" ? onNavigate("home") : setPhase("bag"))}
+        onMenu={onOpenMenu}
+      />
       {!cart.length ? (
         <div className="module-panel">
           <ShoppingBag size={24} />
@@ -325,7 +386,10 @@ export function CartScreen({
         </div>
       ) : (
         <form onSubmit={submit} aria-busy={busy} className="checkout-layout">
-          <fieldset disabled={busy || !!sent || !!draft.intent?.uncertain} className="checkout-fields">
+          <fieldset
+            disabled={busy || !!sent || !!draft.intent?.uncertain}
+            className="checkout-fields"
+          >
             <section className="checkout-card">
               <h2 className="checkout-title checkout-products-title">
                 <span className="checkout-title-icon">
@@ -346,90 +410,95 @@ export function CartScreen({
                     aria-label={"Item " + (index + 1) + " · " + item.name}
                   >
                     <ProductCard variant={phase === "bag" ? "bag" : "checkout"}>
-                    {item.image && (
-                      <span className="checkout-thumb"><ProductCardImage src={item.image} /></span>
-                    )}
-                    <div className="checkout-item-info">
-                      <h3 className="type-item">{item.name}</h3>
-                      <p className="text-xs text-muted">
-                        {[
-                          item.variant || item.tamanho,
-                          item.massa,
-                          item.recheio1,
-                          item.recheio2 !== item.recheio1 ? item.recheio2 : "",
-                          item.selectedFlavors?.join(", "),
-                          item.tema,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                      {selectedSummary(
-                        item.optionGroups ?? [],
-                        item.selections ?? {},
-                      ).map((g) => (
-                        <p className="text-xs text-muted" key={g.title}>
-                          {g.title}: {g.options.map((o) => o.label).join(", ")}
-                        </p>
-                      ))}
-                      {item.observations && (
-                        <p className="checkout-item-observation">
-                          {item.observations}
-                        </p>
+                      {item.image && (
+                        <span className="checkout-thumb">
+                          <ProductCardImage src={item.image} />
+                        </span>
                       )}
-                    </div>
-                    <div className="checkout-item-actions">
-                      <div className="checkout-line-tools">
-                        <button
-                          type="button"
-                          className="ui-icon-action"
-                          aria-label={"Editar " + item.name}
-                          onClick={() => onEditItem(item)}
-                        >
-                          <Pencil size={18} />
-                        </button>
-                        <button
-                          type="button"
-                          className="ui-icon-action"
-                          data-destructive="true"
-                          aria-label={"Remover " + item.name}
-                          onClick={() => onUpdateQuantity(item.cartId, 0)}
-                        >
-                          <Trash2 size={18} />
-                        </button>
+                      <div className="checkout-item-info">
+                        <h3 className="type-item">{item.name}</h3>
+                        <p className="text-xs text-muted">
+                          {[
+                            item.variant || item.tamanho,
+                            item.massa,
+                            item.recheio1,
+                            item.recheio2 !== item.recheio1
+                              ? item.recheio2
+                              : "",
+                            item.selectedFlavors?.join(", "),
+                            item.tema,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        {selectedSummary(
+                          item.optionGroups ?? [],
+                          item.selections ?? {},
+                        ).map((g) => (
+                          <p className="text-xs text-muted" key={g.title}>
+                            {g.title}:{" "}
+                            {g.options.map((o) => o.label).join(", ")}
+                          </p>
+                        ))}
+                        {item.observations && (
+                          <p className="checkout-item-observation">
+                            {item.observations}
+                          </p>
+                        )}
                       </div>
-                      <p className="checkout-line-total">
-                        {formatEuros(orderSubtotal([item]))}
-                      </p>
-                      <div
-                        className="quantity-control"
-                        role="group"
-                        aria-label={"Quantidade de " + item.name}
-                      >
-                        <button
-                          type="button"
-                          aria-label={"Diminuir " + item.name}
-                          className="ui-icon-action"
-                          onClick={() =>
-                            onUpdateQuantity(item.cartId, item.quantity - 1)
-                          }
+                      <div className="checkout-item-actions">
+                        <div className="checkout-line-tools">
+                          <button
+                            type="button"
+                            className="ui-icon-action"
+                            aria-label={"Editar " + item.name}
+                            onClick={() => onEditItem(item)}
+                          >
+                            <Pencil size={18} />
+                          </button>
+                          <button
+                            type="button"
+                            className="ui-icon-action"
+                            data-destructive="true"
+                            aria-label={"Remover " + item.name}
+                            onClick={() => onUpdateQuantity(item.cartId, 0)}
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+                        <p className="checkout-line-total">
+                          {formatEuros(orderSubtotal([item]))}
+                        </p>
+                        <div
+                          className="quantity-control"
+                          role="group"
+                          aria-label={"Quantidade de " + item.name}
                         >
-                          <Minus size={14} />
-                        </button>
-                        <span className="tabular-nums">{item.quantity}</span>
-                        <button
-                          type="button"
-                          aria-label={"Aumentar " + item.name}
-                          className="ui-icon-action"
-                          onClick={() =>
-                            onUpdateQuantity(item.cartId, item.quantity + 1)
-                          }
-                        >
-                          <Plus size={14} />
-                        </button>
+                          <button
+                            type="button"
+                            aria-label={"Diminuir " + item.name}
+                            className="ui-icon-action"
+                            onClick={() =>
+                              onUpdateQuantity(item.cartId, item.quantity - 1)
+                            }
+                          >
+                            <Minus size={14} />
+                          </button>
+                          <span className="tabular-nums">{item.quantity}</span>
+                          <button
+                            type="button"
+                            aria-label={"Aumentar " + item.name}
+                            className="ui-icon-action"
+                            onClick={() =>
+                              onUpdateQuantity(item.cartId, item.quantity + 1)
+                            }
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </ProductCard>
-                    </li>
+                    </ProductCard>
+                  </li>
                 ))}
               </ul>
               <div className="checkout-products-subtotal">
@@ -437,164 +506,171 @@ export function CartScreen({
                 <strong>{formatEuros(subtotal)}</strong>
               </div>
             </section>
-            {phase === "checkout" && !sent && <>
-            <section className="checkout-card">
-              <h2 className="checkout-title">
-                <span>Os seus dados</span>
-                <span className="checkout-title-icon checkout-title-icon-end">
-                  <ContactRound size={20} aria-hidden="true" />
-                </span>
-              </h2>
-              <div className="module-form-grid">
-                {input("name", "Nome", {
-                  required: true,
-                  maxLength: 100,
-                  autoComplete: "name",
-                })}
-                {input("phone", "WhatsApp", {
-                  required: true,
-                  type: "tel",
-                  maxLength: 30,
-                  autoComplete: "tel",
-                })}
-              </div>
-            </section>
-            <section className="checkout-card">
-              <h2 className="checkout-title">
-                <MapPin size={18} />
-                Entrega ou recolha
-              </h2>
-              <label className="module-field">
-                <span>Como quer receber?</span>
-                <AppSelect
-                  className="ui-field"
-                  value={fulfillment}
-                  onChange={(e) =>
-                    update(
-                      "fulfillment",
-                      e.target.value === "delivery" ? "delivery" : "pickup",
-                    )
-                  }
-                >
-                  <option value="pickup">Recolha</option>
-                  {settings.delivery_enabled && (
-                    <option value="delivery">Entrega a combinar</option>
+            {phase === "checkout" && !sent && (
+              <>
+                <section className="checkout-card">
+                  <h2 className="checkout-title">
+                    <span>Os seus dados</span>
+                    <span className="checkout-title-icon checkout-title-icon-end">
+                      <ContactRound size={20} aria-hidden="true" />
+                    </span>
+                  </h2>
+                  <div className="module-form-grid">
+                    {input("name", "Nome", {
+                      required: true,
+                      maxLength: 100,
+                      autoComplete: "name",
+                    })}
+                    {input("phone", "WhatsApp", {
+                      required: true,
+                      type: "tel",
+                      maxLength: 30,
+                      autoComplete: "tel",
+                    })}
+                  </div>
+                </section>
+                <section className="checkout-card">
+                  <h2 className="checkout-title">
+                    <MapPin size={18} />
+                    Entrega ou recolha
+                  </h2>
+                  <label className="module-field">
+                    <span>Como quer receber?</span>
+                    <AppSelect
+                      className="ui-field"
+                      value={fulfillment}
+                      onChange={(e) =>
+                        update(
+                          "fulfillment",
+                          e.target.value === "delivery" ? "delivery" : "pickup",
+                        )
+                      }
+                    >
+                      <option value="pickup">Recolha</option>
+                      {settings.delivery_enabled && (
+                        <option value="delivery">Entrega a combinar</option>
+                      )}
+                    </AppSelect>
+                  </label>
+                  {fulfillment === "delivery" ? (
+                    <div className="module-form-grid mt-4">
+                      {input("street", "Rua ou avenida", {
+                        required: true,
+                        maxLength: 180,
+                        autoComplete: "address-line1",
+                      })}
+                      {input("door", "Número, andar ou porta", {
+                        required: true,
+                        maxLength: 50,
+                        autoComplete: "address-line2",
+                      })}
+                      {input("postalCode", "Código postal", {
+                        required: true,
+                        maxLength: 20,
+                        autoComplete: "postal-code",
+                        placeholder: "0000-000",
+                      })}
+                      {input("city", "Localidade", {
+                        required: true,
+                        maxLength: 80,
+                        autoComplete: "address-level2",
+                      })}
+                      {input(
+                        "complement",
+                        "Referência para a entrega (opcional)",
+                        {
+                          maxLength: 100,
+                        },
+                      )}
+                    </div>
+                  ) : (
+                    <p className="checkout-note">
+                      <MapPin size={16} />
+                      Recolha no endereço indicado pela confeitaria.
+                    </p>
                   )}
-                </AppSelect>
-              </label>
-              {fulfillment === "delivery" ? (
-                <div className="module-form-grid mt-4">
-                  {input("street", "Rua ou avenida", {
-                    required: true,
-                    maxLength: 180,
-                    autoComplete: "address-line1",
-                  })}
-                  {input("door", "Número, andar ou porta", {
-                    required: true,
-                    maxLength: 50,
-                    autoComplete: "address-line2",
-                  })}
-                  {input("postalCode", "Código postal", {
-                    required: true,
-                    maxLength: 20,
-                    autoComplete: "postal-code",
-                    placeholder: "0000-000",
-                  })}
-                  {input("city", "Localidade", {
-                    required: true,
-                    maxLength: 80,
-                    autoComplete: "address-level2",
-                  })}
-                  {input("complement", "Referência para a entrega (opcional)", {
-                    maxLength: 100,
-                  })}
-                </div>
-              ) : (
-                <p className="checkout-note">
-                  <MapPin size={16} />
-                  Recolha no endereço indicado pela confeitaria.
-                </p>
-              )}
-              <label className="module-field mt-4">
-                <span className="flex items-center gap-2">
-                  <CalendarDays size={15} />
-                  Data pretendida
-                </span>
-                <input
-                  name="date"
-                  type="date"
-                  required
-                  min={minimum}
-                  max={hasReady ? currentDay : undefined}
-                  value={date}
-                  onChange={(e) => update("date", e.target.value)}
-                  className="ui-field"
-                  aria-invalid={!!dateError}
-                  aria-describedby="checkout-date-help"
-                />
-              </label>
-              <label className="module-field mt-4">
-                <span>Horário pretendido</span>
-                <input
-                  name="time"
-                  type="time"
-                  required
-                  step={60}
-                  min={date === earliest.date ? earliest.time : undefined}
-                  value={time}
-                  onChange={(e) => update("time", e.target.value)}
-                  className="ui-field"
-                  aria-describedby="checkout-date-help"
-                />
-              </label>
-              <p
-                id="checkout-date-help"
-                role={dateError ? "alert" : undefined}
-                className={
-                  "text-xs mt-2 " + (dateError ? "text-primary" : "text-muted")
-                }
-              >
-                {dateError ||
-                  (hasReady
-                    ? "Pronta entrega disponível hoje."
-                    : "Encomendas com antecedência mínima de 48 horas. Escolha a data e o horário para entrega ou recolha; a confeitaria confirma a disponibilidade.")}
-              </p>
-            </section>
-            <section className="checkout-card">
-              <h2 className="checkout-title">
-                <Wallet size={18} />
-                Pagamento
-              </h2>
-              <p className="text-sm text-muted mb-3">
-                Escolha a sua preferência. O pagamento é combinado com a
-                confeitaria.
-              </p>
-              <div className="module-form-grid">
-                <label className="module-field">
-                  <span>Preferência de pagamento</span>
-                  <AppSelect
-                    value={draft.payment}
-                    className="ui-field"
-                    onChange={(e) =>
-                      update(
-                        "payment",
-                        e.target.value as CheckoutDraft["payment"],
-                      )
+                  <label className="module-field mt-4">
+                    <span className="flex items-center gap-2">
+                      <CalendarDays size={15} />
+                      Data pretendida
+                    </span>
+                    <input
+                      name="date"
+                      type="date"
+                      required
+                      min={minimum}
+                      max={hasReady ? currentDay : undefined}
+                      value={date}
+                      onChange={(e) => update("date", e.target.value)}
+                      className="ui-field"
+                      aria-invalid={!!dateError}
+                      aria-describedby="checkout-date-help"
+                    />
+                  </label>
+                  <label className="module-field mt-4">
+                    <span>Horário pretendido</span>
+                    <input
+                      name="time"
+                      type="time"
+                      required
+                      step={60}
+                      min={date === earliest.date ? earliest.time : undefined}
+                      value={time}
+                      onChange={(e) => update("time", e.target.value)}
+                      className="ui-field"
+                      aria-describedby="checkout-date-help"
+                    />
+                  </label>
+                  <p
+                    id="checkout-date-help"
+                    role={dateError ? "alert" : undefined}
+                    className={
+                      "text-xs mt-2 " +
+                      (dateError ? "text-primary" : "text-muted")
                     }
                   >
-                    <option value="mbway">MB WAY</option>
-                    <option value="wise">Wise</option>
-                    <option value="cash">Dinheiro</option>
-                  </AppSelect>
-                </label>
-                {draft.payment === "cash" &&
-                  input("changeFor", "Troco para (opcional)", {
-                    inputMode: "decimal",
-                    maxLength: 12,
-                  })}
-              </div>
-            </section>
-            </>}
+                    {dateError ||
+                      (hasReady
+                        ? "Pronta entrega disponível hoje."
+                        : "Encomendas com antecedência mínima de 48 horas. Escolha a data e o horário para entrega ou recolha; a confeitaria confirma a disponibilidade.")}
+                  </p>
+                </section>
+                <section className="checkout-card">
+                  <h2 className="checkout-title">
+                    <Wallet size={18} />
+                    Pagamento
+                  </h2>
+                  <p className="text-sm text-muted mb-3">
+                    Escolha a sua preferência. O pagamento é combinado com a
+                    confeitaria.
+                  </p>
+                  <div className="module-form-grid">
+                    <label className="module-field">
+                      <span>Preferência de pagamento</span>
+                      <AppSelect
+                        value={draft.payment}
+                        className="ui-field"
+                        onChange={(e) =>
+                          update(
+                            "payment",
+                            e.target.value as CheckoutDraft["payment"],
+                          )
+                        }
+                      >
+                        <option value="mbway">MB WAY</option>
+                        <option value="wise">Wise</option>
+                        <option value="cash">Dinheiro</option>
+                      </AppSelect>
+                    </label>
+                    {draft.payment === "cash" &&
+                      input("changeFor", "Troco para (opcional)", {
+                        inputMode: "decimal",
+                        maxLength: 12,
+                      })}
+                  </div>
+                </section>
+              </>
+            )}
           </fieldset>
           <aside className="checkout-summary">
             <section className="checkout-card">
@@ -625,36 +701,89 @@ export function CartScreen({
                 </p>
               )}
               {phase === "bag" ? (
-                <button className="ui-primary" type="button" onClick={() => { setPhase("checkout"); window.scrollTo({ top: 0, behavior: "instant" }); }}>Finalizar compra</button>
-              ) : !sent && (
-                <button className="ui-primary" type="submit" disabled={busy}>
-                  {busy ? "A registar pedido…" : draft.intent?.uncertain ? "Recuperar referência" : "Finalizar pedido"}
+                <button
+                  className="ui-primary"
+                  type="button"
+                  onClick={() => {
+                    setPhase("checkout");
+                    window.scrollTo({ top: 0, behavior: "instant" });
+                  }}
+                >
+                  Finalizar compra
                 </button>
+              ) : (
+                !sent && (
+                  <button className="ui-primary" type="submit" disabled={busy}>
+                    {busy
+                      ? "A registar pedido…"
+                      : draft.intent?.uncertain
+                        ? "Recuperar referência"
+                        : "Finalizar pedido"}
+                  </button>
+                )
               )}
-              {draft.intent?.uncertain && !busy && <p className="text-sm text-muted">A confirmação da gravação ficou pendente. Use Recuperar referência para repetir a mesma tentativa.</p>}
-              {error && <p role="alert" className="module-error">{error}</p>}
+              {draft.intent?.uncertain && !busy && (
+                <p className="text-sm text-muted">
+                  A confirmação da gravação ficou pendente. Use Recuperar
+                  referência para repetir a mesma tentativa.
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="module-error">
+                  {error}
+                </p>
+              )}
               {sent && (
                 <div className="checkout-message grid gap-3">
                   <p role="status" className="checkout-feedback">
-                    <Check size={17} /> Pedido #{sent.order.reference} · Aguardando confirmação da loja
+                    <Check size={17} /> Pedido #{sent.order.reference} ·
+                    Aguardando confirmação da loja
                   </p>
-                  <p>{sent.order.delivery_pending ? "Subtotal" : "Total"} validado: {formatEuros(sent.order.total_cents / 100)}</p>
-                  {sent.order.delivery_pending && <p>Taxa de entrega a combinar.</p>}
-                  <p className="text-sm text-muted">Abra a conversa e toque em Enviar no WhatsApp.</p>
-                  <a className="ui-primary" href={sent.whatsapp_url} target="_blank" rel="noopener noreferrer">Abrir mensagem no WhatsApp</a>
-                  <button type="button" className="ui-secondary" onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(sent.message);
-                      setFeedback("Mensagem copiada.");
-                    } catch {
-                      setFeedback("Abra e copie o resumo abaixo.");
-                    }
-                  }}>Copiar mensagem</button>
+                  <p>
+                    {sent.order.delivery_pending ? "Subtotal" : "Total"}{" "}
+                    validado: {formatEuros(sent.order.total_cents / 100)}
+                  </p>
+                  {sent.order.delivery_pending && (
+                    <p>Taxa de entrega a combinar.</p>
+                  )}
+                  <p className="text-sm text-muted">
+                    Abra a conversa e toque em Enviar no WhatsApp.
+                  </p>
+                  <a
+                    className="ui-primary"
+                    href={sent.whatsapp_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir mensagem no WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    className="ui-secondary"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(sent.message);
+                        setFeedback("Mensagem copiada.");
+                      } catch {
+                        setFeedback("Abra e copie o resumo abaixo.");
+                      }
+                    }}
+                  >
+                    Copiar mensagem
+                  </button>
                   {feedback && <p role="status">{feedback}</p>}
-                  <button type="button" className="ui-quiet-action" onClick={onNewOrder}>Fazer outra encomenda</button>
+                  <button
+                    type="button"
+                    className="ui-quiet-action"
+                    onClick={onNewOrder}
+                  >
+                    Fazer outra encomenda
+                  </button>
                   <details>
                     <summary>Ver mensagem do pedido</summary>
-                    <p className="whitespace-pre-wrap break-words text-sm mt-3">{sent.message}</p>
+                    <p className="whitespace-pre-wrap break-words text-sm mt-3">
+                      {sent.message}
+                    </p>
                   </details>
                 </div>
               )}
@@ -663,24 +792,67 @@ export function CartScreen({
         </form>
       )}
       {dialog && (
-        <StoreDialog title={dialog === "choice" ? "Como quer continuar?" : dialog === "signup" ? "Criar conta" : "Entrar"} onClose={() => setDialog(null)}>
+        <StoreDialog
+          title={
+            dialog === "choice"
+              ? "Como quer continuar?"
+              : dialog === "signup"
+                ? "Criar conta"
+                : "Entrar"
+          }
+          onClose={() => setDialog(null)}
+        >
           {dialog === "choice" && (
             <div className="grid gap-4">
-              <p>{customerSignupEnabled ? "Crie uma conta para guardar os seus dados e poder acompanhar pedidos quando o histórico estiver disponível." : "Confira os seus dados e continue para enviar a encomenda à confeitaria."}</p>
-              {customerSignupEnabled && <button className="ui-primary" type="button" onClick={() => setDialog("signup")}>Criar conta</button>}
-              <button className="ui-secondary" type="button" onClick={() => void finalize(null)}>Continuar como convidado</button>
-              <button className="ui-quiet-action" type="button" onClick={() => setDialog("login")}>Já tenho conta</button>
+              <p>
+                {customerSignupEnabled
+                  ? "Crie uma conta para guardar os seus dados e poder acompanhar pedidos quando o histórico estiver disponível."
+                  : "Confira os seus dados e continue para enviar a encomenda à confeitaria."}
+              </p>
+              {customerSignupEnabled && (
+                <button
+                  className="ui-primary"
+                  type="button"
+                  onClick={() => setDialog("signup")}
+                >
+                  Criar conta
+                </button>
+              )}
+              <button
+                className="ui-secondary"
+                type="button"
+                onClick={() => void finalize(null)}
+              >
+                Continuar como convidado
+              </button>
+              <button
+                className="ui-quiet-action"
+                type="button"
+                onClick={() => setDialog("login")}
+              >
+                Já tenho conta
+              </button>
             </div>
           )}
           {dialog === "signup" && (
-            <CheckoutAccount draft={draft}
+            <CheckoutAccount
+              draft={draft}
               onReady={useNewAccount}
-              onLogin={(email) => { setAccountEmail(email); setDialog("login"); }}
+              onLogin={(email) => {
+                setAccountEmail(email);
+                setDialog("login");
+              }}
               onBack={() => setDialog("choice")}
             />
           )}
           {dialog === "login" && (
-            <AccountForm initialRecovery={false} initialEmail={accountEmail} callback={null} onLogin={useNewAccount} onRecoveryComplete={() => {}} />
+            <AccountForm
+              initialRecovery={false}
+              initialEmail={accountEmail}
+              callback={null}
+              onLogin={useNewAccount}
+              onRecoveryComplete={() => {}}
+            />
           )}
         </StoreDialog>
       )}

@@ -22,7 +22,11 @@ export function ProductEditButton({
       }}
       className={overlay ? "catalog-edit-overlay" : "ui-edit-action"}
     >
-      <SquarePen size={19} strokeWidth={1.65} aria-hidden="true" />{" "}
+      <SquarePen
+        size={overlay ? 28 : 22}
+        strokeWidth={1.65}
+        aria-hidden="true"
+      />{" "}
       {!overlay && "Editar"}
     </button>
   );

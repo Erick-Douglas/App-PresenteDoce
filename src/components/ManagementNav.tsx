@@ -13,7 +13,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { exposesView, sandboxMode } from "../features/platform/exposure";
+import { exposesView } from "../features/platform/exposure";
 import type { View } from "../config/types";
 export const managementLinks: {
   view: View;
@@ -59,19 +59,21 @@ export function ManagementNav({
         </button>
         {!preview && (
           <nav>
-            {managementLinks.filter(({ view }) => exposesView(view)).map(({ view, label, icon: Icon }) => (
-              <button
-                key={view}
-                disabled={
-                  view === "inventory" && settings.preorder_only !== false
-                }
-                aria-current={current === view ? "page" : undefined}
-                onClick={() => onNavigate(view)}
-              >
-                <Icon size={18} strokeWidth={1.6} />
-                <span>{label}</span>
-              </button>
-            ))}
+            {managementLinks
+              .filter(({ view }) => exposesView(view))
+              .map(({ view, label, icon: Icon }) => (
+                <button
+                  key={view}
+                  disabled={
+                    view === "inventory" && settings.preorder_only !== false
+                  }
+                  aria-current={current === view ? "page" : undefined}
+                  onClick={() => onNavigate(view)}
+                >
+                  <Icon size={18} strokeWidth={1.6} />
+                  <span>{label}</span>
+                </button>
+              ))}
           </nav>
         )}
       </aside>
@@ -85,11 +87,23 @@ export function ManagementNav({
           <>
             {managementLinks
               .filter((l) =>
-                (sandboxMode ? ["home", "agenda", "customers", "finance"] : ["home", "orders"]).includes(l.view),
+                ["home", "agenda", "finance", "customers"].includes(l.view),
+              )
+              .sort(
+                (a, b) =>
+                  ["home", "agenda", "finance", "customers"].indexOf(a.view) -
+                  ["home", "agenda", "finance", "customers"].indexOf(b.view),
               )
               .map(({ view, label, icon: Icon }) => (
                 <button
                   key={view}
+                  disabled={!exposesView(view)}
+                  title={
+                    !exposesView(view) ? label + " · próxima etapa" : undefined
+                  }
+                  aria-label={
+                    !exposesView(view) ? label + " · próxima etapa" : label
+                  }
                   aria-current={current === view ? "page" : undefined}
                   onClick={() => onNavigate(view)}
                 >
