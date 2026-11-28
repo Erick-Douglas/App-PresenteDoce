@@ -10,7 +10,7 @@ O editor mostra Define o preço do produto ou Acrescenta ao preço. Valores do p
 ## Cálculo e dados
 Cliente e PostgreSQL usam a mesma separação: preço do tamanho escolhido + soma de extras, multiplicados pela quantidade. O servidor revalida IDs/limites, obtém valores do catálogo e rejeita expected_unit_cents divergente. Não aceita preço enviado pelo comprador como autoridade.
 
-A migração 20261128211607 atualiza funções existentes de validação, resolução, sincronização e criação de pedido sem ampliar grants, alterar RLS ou expor novos endpoints. Preço da vitrine e variants são sincronizados com a primeira opção/grupo base, também na herança de categoria. Valores monetários derivados são arredondados a duas casas exigidas pelo catálogo.
+A migração 20261128213136 atualiza funções existentes de validação, resolução, sincronização e criação de pedido sem ampliar grants, alterar RLS ou expor novos endpoints. Preço da vitrine e variants são sincronizados com a primeira opção/grupo base, também na herança de categoria. Valores monetários derivados são arredondados a duas casas exigidas pelo catálogo.
 
 Correção de dados limitada a bt-1 da loja piloto: marca o grupo de tamanho já identificado como base, mantendo IDs/opções, e deriva 19,90/45/65/85 dos valores existentes. A correção tem precondições de identificação/preço, para não sobrescrever alterações concorrentes inesperadas. Não recalcula pedidos históricos ou suas fotografias de preço. Outros grupos existentes continuam aditivos até configuração explícita. Sacolas antigas com valores desatualizados são rejeitadas pelo servidor e devem ser revistas pelo botão Editar.
 
@@ -25,3 +25,5 @@ Correção de dados limitada a bt-1 da loja piloto: marca o grupo de tamanho já
 73 testes Node/SQL, tipos cliente/servidor, build e quatro jornadas isoladas dão suporte à entrega. Auth/Storage simulados e WhatsApp interceptado; sem pedidos/uploads/mensagens reais para QA. A conferência pública é somente leitura, incluindo troca de opções no navegador sem finalizar pedido. Publicação e aceite da liderança são estados separados.
 
 Reversão exige compatibilizar cliente/backend e dados com a regra base; não basta voltar a um frontend que soma todos os campos. Preservar migração/histórico e pedidos reais. Contratos de referências/busca/compra direta continuam válidos.
+
+Histórico de publicação: a CLI gerou inicialmente 20261128211607. Como a conexão direta da rede não suporta IPv6, a aplicação usou o conector Supabase, que registrou a versão 20261128213136 (nome no histórico: 20261128211607_option_group_base_pricing). O arquivo local foi renomeado para a versão efetiva; seu SQL permanece idêntico. Não reaplicar a correção como migração pendente.
