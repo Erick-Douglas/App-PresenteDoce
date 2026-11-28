@@ -1,5 +1,15 @@
 # Changelog
 
+## 28/11/2026 · Compra direta e vitrine inicial
+
+- Entrada na vitrine; Welcome e Favoritos reservados. Menu sem perfil/aparência ou instalação.
+- Finalizar pedido grava e abre WhatsApp sem etapa de conta ou botões de recibo, com persistência e retomada sem duplicação.
+- Painel superior compacto, cabeçalho em rolagem normal, descrição 128 px e retirada do aviso de edição.
+- Sacola expande na confirmação e recolhe após interação; compra seguinte preparada ao voltar à vitrine.
+
+[Contrato e testes](docs/COMPRA-DIRETA-2811.md).
+
+
 ## 28/11/2026 · Ficha e jornada de compra revisadas
 
 - Foto e quantidade no componente do produto; sem favorito, Observações, Incluído ou Estimado na ficha. Círculos uniformes e confirmação conforme a referência.

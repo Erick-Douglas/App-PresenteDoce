@@ -16,9 +16,22 @@ export type CheckoutDraft = {
   fulfillment: "pickup" | "delivery";
   payment: "cash" | "mbway" | "wise";
   submittedSignature?: string;
-  intent?: { signature: string; key: string; owner: string; uncertain?: boolean };
+  submittedCartKey?: string;
+  intent?: {
+    signature: string;
+    key: string;
+    owner: string;
+    uncertain?: boolean;
+  };
   receipt?: {
-    order: { id: string; reference: number; total_cents: number; delivery_pending: boolean; delivery_cents: number; currency: string };
+    order: {
+      id: string;
+      reference: number;
+      total_cents: number;
+      delivery_pending: boolean;
+      delivery_cents: number;
+      currency: string;
+    };
     message: string;
     whatsapp_url: string;
   };
@@ -51,19 +64,25 @@ export function deliveryAddress(d: CheckoutDraft) {
     .join(" · ");
 }
 
-
 function draftKey() {
   return "presente-doce:checkout:" + activeStoreId();
 }
 
 export function readDraft(): CheckoutDraft {
   try {
-    return { ...newCheckoutDraft(), ...JSON.parse(sessionStorage.getItem(draftKey()) || "{}") };
+    return {
+      ...newCheckoutDraft(),
+      ...JSON.parse(sessionStorage.getItem(draftKey()) || "{}"),
+    };
   } catch {
     return newCheckoutDraft();
   }
 }
 
 export function storeDraft(draft: CheckoutDraft) {
-  try { sessionStorage.setItem(draftKey(), JSON.stringify(draft)); } catch { /* Storage may be disabled. */ }
+  try {
+    sessionStorage.setItem(draftKey(), JSON.stringify(draft));
+  } catch {
+    /* Storage may be disabled. */
+  }
 }

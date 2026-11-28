@@ -1,15 +1,10 @@
-import { buyerSignupEnabled } from "../features/account/signup";
 import { PageHeader } from "../components/PageHeader";
 import { selectedSummary } from "../features/products/options";
 import { ProductCard, ProductCardImage } from "../components/ProductCard";
-import { StoreDialog } from "../components/StoreDialog";
-import { CheckoutAccount } from "./CheckoutAccount";
-import AccountForm from "./AccountForm";
 import {
   StoreRequestError,
   type CatalogSession,
 } from "../features/products/catalogApi";
-import { AppSelect } from "../components/AppSelect";
 import {
   ArrowLeft,
   CalendarDays,
@@ -40,6 +35,7 @@ import {
 } from "../features/checkout/order";
 import {
   deliveryAddress,
+  storeDraft,
   type CheckoutDraft,
 } from "../features/checkout/draft";
 import {
@@ -53,8 +49,6 @@ import { checkout, today } from "../features/platform/api";
 import { useStore } from "../features/platform/StoreProvider";
 import type { OrderPayload } from "../features/platform/types";
 
-const customerSignupEnabled = buyerSignupEnabled;
-
 type Props = {
   cart: CartItem[];
   draft: CheckoutDraft;
@@ -64,8 +58,6 @@ type Props = {
   onNavigate: (view: View) => void;
   onOpenMenu: () => void;
   session: CatalogSession | null;
-  onAccount: (session: CatalogSession) => void;
-  onNewOrder: () => void;
 };
 function orderPayload(
   cart: CartItem[],
@@ -138,19 +130,34 @@ export function CartScreen({
   onNavigate,
   onOpenMenu,
   session,
-  onAccount,
-  onNewOrder,
 }: Props) {
   const { store, settings, blocks, days, reload } = useStore();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [feedback, setFeedback] = useState(""),
     [phase, setPhase] = useState<"bag" | "checkout">(() =>
       draft.intent || draft.receipt ? "checkout" : "bag",
     ),
-    [dialog, setDialog] = useState<"choice" | "signup" | "login" | null>(null),
-    [accountEmail, setAccountEmail] = useState("");
+    [redirecting, setRedirecting] = useState(false);
+  useEffect(() => {
+    const returned = () => setRedirecting(false);
+    window.addEventListener("pageshow", returned);
+    return () => window.removeEventListener("pageshow", returned);
+  }, []);
   const inFlight = useRef(false);
+  const currentCartKey = JSON.stringify(
+    cart.map((i) => [
+      i.cartId,
+      i.quantity,
+      i.price,
+      i.selections ?? {},
+      i.variant || i.tamanho || "",
+      i.massa || "",
+      i.recheio1 || "",
+      i.recheio2 || "",
+      i.observations || "",
+      i.references ?? null,
+    ]),
+  );
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => {
       const heading = document.querySelector<HTMLElement>(
@@ -161,7 +168,6 @@ export function CartScreen({
     });
     return () => cancelAnimationFrame(frame);
   }, [phase]);
-  const sent = draft.receipt;
   const currentDay = today(store.timezone);
   const hasReady =
     settings.preorder_only === false && cart.some((i) => i.mode === "ready");
@@ -200,6 +206,23 @@ export function CartScreen({
     ),
     idempotency_key: "",
   });
+  const receiptMatches =
+    !!draft.receipt &&
+    (draft.submittedCartKey
+      ? draft.submittedCartKey === currentCartKey
+      : draft.submittedSignature === currentSignature);
+  const sent = receiptMatches ? draft.receipt : undefined;
+  useEffect(() => {
+    if (draft.receipt && !receiptMatches) {
+      setDraft((value) => ({
+        ...value,
+        receipt: undefined,
+        submittedSignature: undefined,
+        submittedCartKey: undefined,
+      }));
+      setPhase("bag");
+    }
+  }, [draft.receipt, receiptMatches, setDraft]);
   const dateError =
     draft.intent?.uncertain || draft.submittedSignature === currentSignature
       ? ""
@@ -224,7 +247,6 @@ export function CartScreen({
   ) => {
     setDraft((d) => ({ ...d, [name]: value, receipt: undefined }));
     setError("");
-    setFeedback("");
   };
   const input = (
     name:
@@ -266,15 +288,26 @@ export function CartScreen({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current || sent) return;
+    if (inFlight.current) return;
+    if (sent) {
+      try {
+        goToWhatsApp(sent.whatsapp_url);
+      } catch (cause) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Não foi possível abrir o WhatsApp.",
+        );
+      }
+      return;
+    }
     setError("");
     try {
       validateForm();
       if (draft.intent?.uncertain && draft.intent.owner === "guest")
         void finalize(null);
       else if (session) void finalize(session);
-      else if (draft.intent?.uncertain) setDialog("login");
-      else setDialog("choice");
+      else void finalize(null);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Confira os dados do pedido.",
@@ -287,7 +320,6 @@ export function CartScreen({
     inFlight.current = true;
     setBusy(true);
     setError("");
-    setFeedback("");
     const owner = account ? "account:" + (account.email || "") : "guest";
     let sentAttempt = false;
     try {
@@ -320,19 +352,24 @@ export function CartScreen({
           ? profile.intent.key
           : crypto.randomUUID();
       payload.idempotency_key = key;
-      setDraft((value) => ({
-        ...value,
+      const attempt = {
+        ...profile,
         intent: { signature, key, owner, uncertain: true },
-      }));
-      setDialog(null);
+      };
+      storeDraft(attempt);
+      setDraft(attempt);
       sentAttempt = true;
       const saved = await checkout(payload, account?.token);
-      setDraft((value) => ({
-        ...value,
+      const complete = {
+        ...profile,
         submittedSignature: currentSignature,
+        submittedCartKey: currentCartKey,
         intent: undefined,
         receipt: saved,
-      }));
+      };
+      storeDraft(complete);
+      setDraft(complete);
+      goToWhatsApp(saved.whatsapp_url);
       void reload().catch(() => {});
     } catch (cause) {
       if (
@@ -355,14 +392,22 @@ export function CartScreen({
     }
   }
 
-  function useNewAccount(account: CatalogSession, profile = draft) {
-    onAccount(account);
-    setDraft((value) => ({
-      ...value,
-      email: profile.email,
-      birthDate: profile.birthDate,
-    }));
-    void finalize(account, profile);
+  function goToWhatsApp(value: string) {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "wa.me" ||
+      url.username ||
+      url.password ||
+      url.port ||
+      !/^\/[0-9]+$/.test(url.pathname) ||
+      !url.searchParams.has("text")
+    )
+      throw Error(
+        "Não foi possível preparar o WhatsApp. Tente finalizar novamente.",
+      );
+    setRedirecting(true);
+    window.location.assign(url.href);
   }
   return (
     <section className="page-width checkout-page" data-phase={phase}>
@@ -743,7 +788,7 @@ export function CartScreen({
                     Taxa de entrega e total final a confirmar no WhatsApp.
                   </p>
                 )}
-                {!sent && (
+                {
                   <button
                     className="ui-primary checkout-finalize-button"
                     type="submit"
@@ -755,7 +800,7 @@ export function CartScreen({
                         ? "Recuperar referência"
                         : "Finalizar pedido"}
                   </button>
-                )}
+                }
                 {draft.intent?.uncertain && !busy && (
                   <p className="text-sm text-muted">
                     A confirmação da gravação ficou pendente. Use Recuperar
@@ -768,128 +813,15 @@ export function CartScreen({
                   </p>
                 )}
                 {sent && (
-                  <div className="checkout-message grid gap-3">
-                    <p role="status" className="checkout-feedback">
-                      <Check size={17} /> Pedido #{sent.order.reference} ·
-                      Aguardando confirmação da loja
-                    </p>
-                    <p>
-                      {sent.order.delivery_pending ? "Subtotal" : "Total"}{" "}
-                      validado: {formatEuros(sent.order.total_cents / 100)}
-                    </p>
-                    {sent.order.delivery_pending && (
-                      <p>Taxa de entrega a combinar.</p>
-                    )}
-                    <p className="text-sm text-muted">
-                      Abra a conversa e toque em Enviar no WhatsApp.
-                    </p>
-                    <a
-                      className="ui-primary"
-                      href={sent.whatsapp_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Abrir mensagem no WhatsApp
-                    </a>
-                    <button
-                      type="button"
-                      className="ui-secondary"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(sent.message);
-                          setFeedback("Mensagem copiada.");
-                        } catch {
-                          setFeedback("Abra e copie o resumo abaixo.");
-                        }
-                      }}
-                    >
-                      Copiar mensagem
-                    </button>
-                    {feedback && <p role="status">{feedback}</p>}
-                    <button
-                      type="button"
-                      className="ui-quiet-action"
-                      onClick={onNewOrder}
-                    >
-                      Fazer outra encomenda
-                    </button>
-                    <details>
-                      <summary>Ver mensagem do pedido</summary>
-                      <p className="whitespace-pre-wrap break-words text-sm mt-3">
-                        {sent.message}
-                      </p>
-                    </details>
-                  </div>
+                  <p role="status" className="checkout-handoff-status">
+                    Pedido #{sent.order.reference} registado.
+                    {redirecting ? " A encaminhar para o WhatsApp…" : ""}
+                  </p>
                 )}
               </section>
             )}
           </aside>
         </form>
-      )}
-      {dialog && (
-        <StoreDialog
-          title={
-            dialog === "choice"
-              ? "Como quer continuar?"
-              : dialog === "signup"
-                ? "Criar conta"
-                : "Entrar"
-          }
-          onClose={() => setDialog(null)}
-        >
-          {dialog === "choice" && (
-            <div className="grid gap-4">
-              <p>
-                {customerSignupEnabled
-                  ? "Crie uma conta para guardar os seus dados e poder acompanhar pedidos quando o histórico estiver disponível."
-                  : "Confira os seus dados e continue para enviar a encomenda à confeitaria."}
-              </p>
-              {customerSignupEnabled && (
-                <button
-                  className="ui-primary"
-                  type="button"
-                  onClick={() => setDialog("signup")}
-                >
-                  Criar conta
-                </button>
-              )}
-              <button
-                className="ui-secondary"
-                type="button"
-                onClick={() => void finalize(null)}
-              >
-                Continuar como convidado
-              </button>
-              <button
-                className="ui-quiet-action"
-                type="button"
-                onClick={() => setDialog("login")}
-              >
-                Já tenho conta
-              </button>
-            </div>
-          )}
-          {dialog === "signup" && (
-            <CheckoutAccount
-              draft={draft}
-              onReady={useNewAccount}
-              onLogin={(email) => {
-                setAccountEmail(email);
-                setDialog("login");
-              }}
-              onBack={() => setDialog("choice")}
-            />
-          )}
-          {dialog === "login" && (
-            <AccountForm
-              initialRecovery={false}
-              initialEmail={accountEmail}
-              callback={null}
-              onLogin={useNewAccount}
-              onRecoveryComplete={() => {}}
-            />
-          )}
-        </StoreDialog>
       )}
     </section>
   );

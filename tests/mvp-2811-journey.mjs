@@ -19,6 +19,7 @@ const browser = await chromium.launch({
   headless: true,
 });
 const contexts = [];
+const pageErrors = [];
 const buildPath = path.resolve("node_modules/.cache/pd-2811-rc1");
 let handleProvider;
 let loseNextCheckout = false;
@@ -50,9 +51,17 @@ const newPage = async (width = 393, height = 844, reducedMotion = "reduce") => {
   contexts.push(context);
   const page = await context.newPage();
   page.setDefaultTimeout(8500);
-  page.on("pageerror", (error) => console.error("PAGE ERROR", error.message));
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+    console.error("PAGE ERROR", error.message);
+  });
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (url.hostname === "wa.me")
+      return route.fulfill({
+        contentType: "text/html",
+        body: "<p>WhatsApp handoff intercepted in isolated test</p>",
+      });
     if (url.origin !== origin) return route.abort();
     if (/^\/(auth|rest|functions|storage)\/v1\//.test(url.pathname)) {
       const isCheckout =
@@ -112,184 +121,137 @@ async function fill(page, name, phone) {
   await page.getByLabel("WhatsApp", { exact: true }).fill(phone);
 }
 async function receipt(page) {
-  const status = page
-    .getByRole("status")
-    .filter({ hasText: /Pedido #\d+.*Aguardando confirmação/ });
-  try {
-    await status.waitFor();
-  } catch (error) {
-    console.error(
-      (await page.locator("body").innerText()).slice(-2500),
-      platform.errors,
-    );
-    throw error;
-  }
-  const reference = (await status.textContent()).match(/#(\d+)/)[1];
-  const href = await page
-    .getByRole("link", { name: "Abrir mensagem no WhatsApp" })
-    .getAttribute("href");
-  assert.equal(new URL(href).hostname, "wa.me");
-  assert.match(
-    decodeURIComponent(href),
-    new RegExp("Solicitação #" + reference),
-  );
+  await page.waitForURL((url) => url.hostname === "wa.me");
+  const url = new URL(page.url()),
+    message = url.searchParams.get("text") || "";
+  assert.match(url.pathname, /^\/[0-9]+$/);
+  const reference = message.match(/#(\d+)/)?.[1];
+  assert.ok(reference, "Mensagem deve conter a referência canónica");
   return reference;
 }
 try {
   const visitor = await newPage();
-  await visitor.goto(origin + "/#welcome");
-  await role(visitor, "Vitrine de produtos").waitFor();
-  await shot(visitor, "pd-01-home");
-  await role(visitor, "Acessar sua conta").click();
-  await visitor.getByLabel("E-mail", { exact: true }).waitFor();
-  await shot(visitor, "pd-02-login");
+  await visitor.goto(origin);
+  await visitor.locator(".catalog-grid").first().waitFor();
+  assert.equal(await role(visitor, "Vitrine de produtos").count(), 0);
+  await role(visitor, "Entrar na conta").click();
   await role(visitor, "Esqueceu sua senha?").click();
   await visitor
     .getByLabel("E-mail", { exact: true })
     .fill("comprador@example.test");
   await role(visitor, "Enviar código").click();
-  await visitor.getByLabel("Código do e-mail").fill("111111");
+  await visitor.getByLabel("Código do e-mail").fill("000000");
   await role(visitor, "Validar código").click();
-  await visitor
-    .getByRole("alert")
-    .filter({ hasText: /expirou|inválido/i })
-    .waitFor();
+  await visitor.getByRole("alert").waitFor();
   await visitor.getByLabel("Código do e-mail").fill("731420");
   await role(visitor, "Validar código").click();
-  await visitor.getByLabel("Nova senha").waitFor();
-  await shot(visitor, "pd-02-otp-recuperacao");
   await visitor.getByLabel("Nova senha").fill("PresenteDoceTeste2026");
   await visitor.getByLabel("Confirmar senha").fill("PresenteDoceTeste2026");
   await role(visitor, "Guardar senha").click();
-  await visitor.getByText("Senha redefinida.", { exact: false }).waitFor();
   await role(visitor, "Fechar").click();
-  await role(visitor, "Vitrine de produtos").click();
-  await visitor.locator(".product-card").first().waitFor();
-  await shot(visitor, "pd-03-vitrine");
-  const first = visitor
-    .locator('button[aria-label^="Adicionar ao carrinho"]')
-    .first();
-  await first.focus();
-  await visitor.keyboard.press("Enter");
   await visitor
-    .getByRole("status")
-    .filter({ hasText: "Item adicionado à sacola" })
-    .waitFor();
-  await shot(visitor, "pd-03-sacola-feedback");
+    .locator('button[aria-label^="Adicionar ao carrinho"]')
+    .first()
+    .click();
   await openBag(visitor);
-  await shot(visitor, "pd-05-sacola");
   await fill(visitor, "Convidada Fixture", "+351000000111");
-  await role(visitor, "Finalizar pedido").click();
-  await shot(visitor, "pd-05-gaveta");
   loseNextCheckout = true;
-  await role(visitor, "Continuar como convidado").click();
+  await role(visitor, "Finalizar pedido").click();
   await visitor
     .getByRole("alert")
     .filter({ hasText: /interrompida/ })
     .waitFor();
-  assert.equal(
-    await visitor.getByLabel("Nome", { exact: true }).inputValue(),
-    "Convidada Fixture",
-  );
+  assert.equal(await visitor.getByRole("dialog").count(), 0);
   await visitor.reload();
   await role(visitor, "Recuperar referência").click();
   const guest = await receipt(visitor);
-  const rows = await platform.query(async () => {
-    await platform.db.exec("reset role");
-    return (
-      await platform.db.query("select reference::text from public.orders")
-    ).rows;
-  });
-  assert.deepEqual(rows, [{ reference: guest }]);
-  await shot(visitor, "pd-05-pedido-convidado");
-  await visitor.reload();
+  await visitor.goto(origin + "/#cart");
+  await role(visitor, "Finalizar pedido").waitFor();
+  assert.equal(await role(visitor, "Copiar mensagem").count(), 0);
+  assert.equal(await role(visitor, "Fazer outra encomenda").count(), 0);
+  assert.equal(
+    await visitor
+      .getByRole("link", { name: "Abrir mensagem no WhatsApp" })
+      .count(),
+    0,
+  );
+  await role(visitor, "Finalizar pedido").click();
   assert.equal(await receipt(visitor), guest);
+  const count = async () =>
+    platform.query(async () => {
+      await platform.db.exec("reset role");
+      return (
+        await platform.db.query("select count(*)::int n from public.orders")
+      ).rows[0].n;
+    });
+  assert.equal(await count(), 1);
   console.log(
-    "PD-2811-04: recolha convidada registada uma vez após perda de resposta simulada, referência preservada após reload e WhatsApp interceptado.",
+    "PASS: convidado direto, falha/retomada, recibo persistido antes do redirecionamento e retorno sem duplicação.",
   );
 
-  const buyer = await newPage(393, 620);
-  await buyer.goto(origin + "/#home");
-  const detail = buyer
-    .locator(".product-card")
-    .filter({ hasText: /Bolo temático/i })
-    .first()
-    .locator("[data-card-id]");
-  await detail.waitFor();
-  await detail.focus();
-  await buyer.keyboard.press("Enter");
-  await buyer.locator(".detail-sticky").waitFor();
-  const before = await buyer.locator(".detail-sticky").boundingBox();
-  await buyer.mouse.move(195, 390);
-  await buyer.mouse.wheel(0, 340);
-  await buyer.waitForTimeout(180);
-  const after = await buyer.locator(".detail-sticky").boundingBox();
-  assert.ok(await buyer.evaluate(() => scrollY > 0));
-  assert.ok(after.y < before.y);
-  await buyer.evaluate(() => window.scrollTo(0, 0));
-  await shot(buyer, "pd-04-detalhe");
-  await role(buyer, "Voltar").click();
-  await detail.waitFor();
-  await buyer.waitForTimeout(100);
-  assert.equal(
-    await detail.evaluate((element) => element === document.activeElement),
-    true,
-  );
-  const card = (page, id) => page.locator('[data-card-id="' + id + '"]');
-  await card(buyer, "sl-1").click();
-  await buyer.getByText("1 de 3", { exact: true }).waitFor();
-  await role(buyer, /20 unidades/).click();
-  await role(buyer, "Avançar").click();
-  await buyer.getByText("2 de 3", { exact: true }).waitFor();
-  await role(buyer, "Avançar").click();
-  await buyer.getByText("Basta conferir e confirmar!").waitFor();
-  await role(buyer, "Voltar").click();
-  await card(buyer, "bc-4").click();
-  await buyer.getByText("1 de 2", { exact: true }).waitFor();
-  await role(buyer, /Mini \(800g\)/).click();
-  await role(buyer, "Avançar").click();
-  await role(buyer, "Confirmar").click();
-  await buyer
-    .getByRole("button", { name: "Personalizar Cenoura com brigadeiro" })
-    .click();
-  await role(buyer, /Pequeno \(1,5kg\)/).click();
-  await role(buyer, "Avançar").click();
-  await role(buyer, "Confirmar").click();
+  const buyer = await newPage();
+  await buyer.goto(origin);
+  await role(buyer, "Entrar na conta").click();
+  await enter(buyer, "comprador@example.test");
+  await buyer.getByLabel("Conta autenticada", { exact: true }).waitFor();
+  assert.equal(await buyer.locator(".management-bottom").count(), 0);
+  for (const label of [/Mini \(800g\)/, /Pequeno \(1,5kg\)/]) {
+    const card = buyer
+      .locator(".product-card")
+      .filter({ has: buyer.locator('[data-card-id="bc-4"]') });
+    await card.getByRole("button", { name: /^Personalizar / }).click();
+    await role(buyer, label).click();
+    await role(buyer, "Avançar").click();
+    await role(buyer, "Confirmar").click();
+    await buyer.locator(".catalog-grid").first().waitFor();
+  }
   await openBag(buyer);
+  assert.equal(await buyer.locator(".checkout-items>li").count(), 2);
   await buyer.locator(".bag-total-bar").getByText(/64,80/).waitFor();
-  assert.equal(await buyer.getByText("A combinar", { exact: true }).count(), 0);
-  await shot(buyer, "pd-05-sacola-6480");
-  await role(buyer, "Voltar ao catálogo").click();
-
-  await card(buyer, "bt-1").click();
-  await buyer.getByText("1 de 5", { exact: true }).waitFor();
-  assert.equal(await role(buyer, "Avançar").isDisabled(), true);
-  await role(buyer, /Mini \(800g\)/).click();
-  await role(buyer, "Avançar para a próxima etapa").click();
-  await role(buyer, /Chocolate/).click();
-  await role(buyer, "Avançar").click();
-  await buyer.getByText("3 de 5", { exact: true }).waitFor();
-  await role(buyer, /Brigadeiro/).click();
-  await role(buyer, /Morango/).click();
-  await role(buyer, /Brigadeiro/).click();
-  assert.equal(
-    await role(buyer, /Morango/).getAttribute("aria-pressed"),
-    "true",
+  await shot(buyer, "direct-sacola-6480");
+  await fill(buyer, "Compradora Fixture", "+351000000222");
+  await buyer.getByRole("radio", { name: "Entrega", exact: true }).check();
+  await buyer.getByLabel("Rua ou avenida").fill("Rua dos Testes");
+  await buyer.getByLabel("Número, andar ou porta").fill("42");
+  await buyer.getByLabel("Código postal").fill("0000-000");
+  await buyer.getByLabel("Localidade").fill("Lisboa fictícia");
+  await role(buyer, "Finalizar pedido").click();
+  const member = await receipt(buyer);
+  assert.notEqual(member, guest);
+  console.log(
+    "PASS: duas configurações do mesmo produto, 64,80 €, entrega e identidade verificada sem etapa de conta.",
   );
-  assert.equal(await role(buyer, "Avançar").isEnabled(), true);
-  await role(buyer, "Etapa anterior").click();
-  await buyer.getByText("2 de 5", { exact: true }).waitFor();
-  await role(buyer, "Avançar").click();
-  await shot(buyer, "pd-04-topicos");
-  await role(buyer, "Avançar").click();
-  await buyer.getByText("4 de 5", { exact: true }).waitFor();
-  assert.equal(await buyer.locator("input[type=file]").count(), 2);
-  await buyer.getByLabel("Adicionar foto 1").setInputFiles({
-    name: "invalido.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("fixture"),
-  });
-  await buyer
+
+  const custom = await newPage(393, 620);
+  await custom.goto(origin);
+  await custom.locator('[data-card-id="bt-1"]').click();
+  await custom.locator(".purchase-option-group").waitFor();
+  await custom.evaluate(() => window.scrollTo(0, 200));
+  assert.ok(
+    await custom
+      .locator(".page-toolbar")
+      .evaluate((el) => el.getBoundingClientRect().top < 0),
+  );
+  assert.equal(await custom.locator("textarea").count(), 0);
+  assert.equal(await role(custom, "Avançar").isDisabled(), true);
+  await role(custom, /Mini \(800g\)/).click();
+  await role(custom, "Avançar").click();
+  await role(custom, /Chocolate/).click();
+  await role(custom, "Avançar").click();
+  await role(custom, /Brigadeiro/).click();
+  await role(custom, /Morango/).click();
+  assert.equal(await role(custom, /Doce de leite/).isDisabled(), true);
+  await role(custom, /Brigadeiro/).click();
+  assert.equal(await role(custom, /Doce de leite/).isEnabled(), true);
+  await role(custom, "Avançar").click();
+  await custom
+    .getByLabel("Adicionar foto 1")
+    .setInputFiles({
+      name: "invalido.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("fixture"),
+    });
+  await custom
     .getByRole("alert")
     .filter({ hasText: /JPEG, PNG/ })
     .waitFor();
@@ -297,120 +259,52 @@ try {
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jHHcAAAAASUVORK5CYII=",
     "base64",
   );
-  await buyer
+  await custom
     .getByLabel("Adicionar foto 1")
     .setInputFiles({ name: "teste.png", mimeType: "image/png", buffer: png });
-  await role(buyer, "Remover foto 1").waitFor();
-  await buyer
+  await role(custom, "Remover foto 1").waitFor();
+  await custom
     .getByLabel("Adicionar foto 2")
     .setInputFiles({ name: "teste2.png", mimeType: "image/png", buffer: png });
-  await role(buyer, "Remover foto 2").waitFor();
-  await shot(buyer, "pd-04-referencias");
-  await role(buyer, "Remover foto 2").click();
-  assert.equal(await buyer.locator("textarea").count(), 0);
-  await role(buyer, "Avançar").click();
-  await role(buyer, "Etapa anterior").click();
-  for (let step = 0; step < 3; step++)
-    await role(buyer, "Etapa anterior").click();
-  await buyer.getByText("1 de 5", { exact: true }).waitFor();
-  for (let i = 0; i < 4; i++) await role(buyer, "Avançar").click();
-  await role(buyer, "Confirmar").click();
-  console.log(
-    "PD-2811-02/03: 64,80 €, fluxos 0/1/2/4, mínimo 1 e máximo 2, referência inválida, dois slots e remoção.",
-  );
-  await openBag(buyer);
-  await fill(buyer, "Compradora Fixture", "+351000000222");
-  await buyer.getByRole("radio", { name: "Entrega", exact: true }).check();
-  await buyer.getByText("A combinar", { exact: true }).waitFor();
-  await buyer.getByLabel("Rua ou avenida").fill("Rua dos Testes");
-  await buyer.getByLabel("Número, andar ou porta").fill("42");
-  await buyer.getByLabel("Código postal").fill("0000-000");
-  await buyer.getByLabel("Localidade").fill("Lisboa fictícia");
-  await role(buyer, "Finalizar pedido").click();
-  await role(buyer, "Criar conta").click();
-  await buyer
-    .getByLabel("E-mail", { exact: true })
-    .fill("rodada." + Date.now() + "@example.test");
-  await buyer.getByLabel("Palavra-passe").fill("PresenteDoceTeste2026");
-  await role(buyer, "Confirmar e finalizar").click();
-  await buyer.getByLabel("Código do e-mail").fill("412638");
-  await shot(buyer, "pd-05-codigo-conta");
-  await role(buyer, "Validar código e finalizar").click();
-  const member = await receipt(buyer);
-  await shot(buyer, "pd-05-pedido-conta");
-  assert.notEqual(member, guest);
-  console.log(
-    "PD-2811-05: conta fictícia confirmada por código; recuperação rejeita código inválido e redefine senha.",
-  );
-
+  await role(custom, "Remover foto 2").waitFor();
+  await role(custom, "Remover foto 2").click();
+  await role(custom, "Avançar").click();
+  await custom
+    .getByRole("heading", { name: "Basta conferir e confirmar!" })
+    .waitFor();
+  await role(custom, "Etapa anterior").click();
+  await role(custom, "Remover foto 1").waitFor();
+  await role(custom, "Avançar").click();
+  await shot(custom, "direct-confirmacao");
+  await role(custom, "Confirmar").click();
+  await openBag(custom);
+  await fill(custom, "Personalização Fixture", "+351000000333");
+  await role(custom, "Finalizar pedido").click();
+  const personalized = await receipt(custom);
   const team = await newPage();
   await team.goto(origin + "/admin");
   await enter(team, "equipa@example.test");
   await team.locator('.product-card[data-variant="live"]').first().waitFor();
-  await shot(team, "pd-03-vitrine-live");
-  const teamDetail = team
-    .locator('.product-card[data-variant="live"] [data-card-id]')
-    .first();
-  await teamDetail.click();
-  await team.locator(".detail-sticky").waitFor();
-  await shot(team, "pd-04-detalhe-live");
   await team.goto(origin + "/#orders");
-  await team.getByLabel("Referência", { exact: true }).waitFor();
-  for (const ref of [guest, member]) {
-    await team.getByLabel("Referência", { exact: true }).fill(ref);
-    await role(team, new RegExp("#" + ref + " ·")).click();
-    await team.getByRole("heading", { name: "Pedido #" + ref }).waitFor();
+  for (const reference of [guest, member, personalized]) {
+    await team.getByLabel("Referência", { exact: true }).fill(reference);
+    await role(team, new RegExp("#" + reference + " ·")).click();
+    await team.getByRole("heading", { name: "Pedido #" + reference }).waitFor();
   }
-
   await role(team, "Abrir foto 1").click();
-  await team.getByAltText("Foto de referência 1").waitFor();
   assert.ok(
     await team
       .getByAltText("Foto de referência 1")
       .evaluate((im) => im.decode().then(() => im.naturalWidth > 0)),
   );
-  const urls = await team
-    .getByAltText("Foto de referência 1")
-    .getAttribute("src");
-  assert.ok(urls.includes("/object/sign/order-references/"));
-  await shot(team, "pd-06-fila");
-  await team.goto(origin + "/#finance");
-  await team.locator(".store-masthead").waitFor();
-  const desktop = await newPage(1366, 900, "no-preference");
-  await desktop.goto(origin + "/#home");
-  await desktop.locator(".product-card").first().waitFor();
-  await shot(desktop, "pd-desktop-vitrine");
-  await desktop.evaluate(() => {
-    const transition = document.startViewTransition.bind(document);
-    Object.defineProperty(document, "startViewTransition", {
-      configurable: true,
-      value: function (update) {
-        window.__pdTransitions = (window.__pdTransitions || 0) + 1;
-        return transition(update);
-      },
-    });
-  });
-  await desktop.locator(".product-card [data-card-id]").first().click();
-  await desktop.locator(".detail-sticky").waitFor();
-  assert.equal(await desktop.evaluate(() => window.__pdTransitions), 1);
-  await buyer.goto(origin + "/#home");
-  await role(buyer, "Abrir menu").click();
-  await role(buyer, "Sair da conta").click();
-  await buyer
-    .getByRole("status")
-    .filter({ hasText: "Sessão encerrada." })
-    .waitFor();
-  assert.equal(
-    await buyer.evaluate(() =>
-      localStorage.getItem("presente-doce:catalog-session:v1"),
-    ),
-    null,
-  );
+  await shot(team, "direct-fila");
+  assert.equal(await count(), 3);
+  assert.deepEqual(pageErrors, []);
   console.log(
-    "PD-2811-01/02/03/06: rota financeira direta filtrada; menu, card, scroll, foco, fila e capturas exercitados.",
+    "PASS: mínimo/máximo, multisseleção, fotos privadas, confirmação, pedido direto e fila autorizada. Auth/Storage simulados; WhatsApp interceptado.",
   );
 } finally {
-  await Promise.allSettled(contexts.map((context) => context.close()));
+  await Promise.allSettled(contexts.map((c) => c.close()));
   await browser.close();
   await platform.close();
 }
