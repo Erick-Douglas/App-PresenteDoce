@@ -35,7 +35,7 @@ export default function OperationsScreen({
   const { store } = useStore();
   const day = today(store.timezone),
     [query, setQuery] = useState("");
-  if (view === "orders") return sandboxMode ? <OrdersModule {...props} /> : <MvpOrderQueue data={data} token={token} />;
+  if (view === "orders") return sandboxMode ? <OrdersModule {...props} /> : <MvpOrderQueue data={data} token={token} reload={reload} />;
   if (view === "agenda") return <AgendaModule {...props} />;
   if (view === "finance") return <FinanceModule {...props} />;
   if (view === "customers") return <CustomersModule {...props} />;

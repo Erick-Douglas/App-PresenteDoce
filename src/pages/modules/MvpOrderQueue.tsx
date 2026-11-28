@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Panel } from "../../components/ModuleUI";
+import { ActionForm, cents, Field, Panel, text } from "../../components/ModuleUI";
+import { AppSelect } from "../../components/AppSelect";
 import { formatEuros } from "../../features/checkout/order";
 import { storeAction } from "../../features/platform/api";
 import type { Snapshot } from "../../features/platform/types";
@@ -10,12 +11,15 @@ const statuses: Record<string, string> = {
   canceled: "Cancelado", expired: "Reserva expirada",
 };
 
-export function MvpOrderQueue({ data, token }: { data: Snapshot; token: string }) {
+export function MvpOrderQueue({ data, token, reload }: { data: Snapshot; token: string; reload: () => Promise<void> }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [photo, setPhoto] = useState<{ item: string; slot: number; url: string } | null>(null);
   const [error, setError] = useState("");
   const order = data.orders.find((entry) => entry.id === selected);
+  const transitions = !order ? [] : ["pending", "expired"].includes(order.status)
+    ? ["confirmed", "canceled"] : ["confirmed", "production", "ready"].includes(order.status)
+    ? ["completed", "canceled"] : [];
   const orders = data.orders.filter((entry) => String(entry.reference).includes(query.trim().replace(/^#/, "")));
 
   async function loadPhoto(orderId: string, itemId: string, slot: number) {
@@ -62,6 +66,26 @@ export function MvpOrderQueue({ data, token }: { data: Snapshot; token: string }
             </div>)}
           </article>;
         })}
+        {order.notes && <p className="module-inset whitespace-pre-wrap">{order.notes}</p>}
+        {order.delivery_pending && transitions.length > 0 && (
+          <ActionForm action="order.delivery_fee" token={token} submit="Definir taxa" onSaved={reload}
+            build={(form) => ({ id: order.id, version: order.version, amount_cents: cents(form, "fee") })}>
+            <Field name="fee" label={"Taxa de entrega (" + order.currency + ")"} inputMode="decimal" required />
+          </ActionForm>
+        )}
+        {transitions.length > 0 && (
+          <ActionForm action="order.status" token={token} submit="Atualizar estado" onSaved={reload}
+            build={(form) => ({ id: order.id, version: order.version, status: text(form, "status") })}>
+            <Field label="Próxima etapa">
+              <AppSelect key={order.status} name="status" className="ui-field" required>
+                <option value="">Escolher ação</option>
+                {transitions.map((state) => (
+                  <option key={state} value={state} disabled={state === "confirmed" && order.delivery_pending}>{statuses[state]}</option>
+                ))}
+              </AppSelect>
+            </Field>
+          </ActionForm>
+        )}
         {error && <p role="alert" className="module-error">{error}</p>}
       </Panel>}
     </div>

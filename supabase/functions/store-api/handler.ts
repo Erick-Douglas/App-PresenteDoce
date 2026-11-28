@@ -561,7 +561,7 @@ export async function handleRequest(
         "/rest/v1/orders?store_id=eq." + store + "&idempotency_key=eq." + payload.idempotency_key + "&select=id"
       ) : [];
       if (!existing.length) {
-        await Promise.all([...photos].map(async (path) => {
+        for (const path of photos) {
           const proof = payload.items.flatMap((item) => item.configuration.references?.photos ?? []).find((file) => file.path === path)?.proof;
           if (!proof || Number(proof.split(".")[0]) <= Date.now() / 1000)
             throw new ApiError(400, "A autorização de uma referência expirou. Substitua ou remova a foto.");
@@ -570,7 +570,7 @@ export async function handleRequest(
           const bytes = new Uint8Array(await file.arrayBuffer());
           if (bytes.length < 1 || bytes.length > 2097152 || !matchesPhoto(bytes, file.headers.get("content-type")?.split(";")[0] || ""))
             throw new ApiError(400, "Uma foto de referência não tem formato ou tamanho permitido.");
-        }));
+        }
       }
       // Keep short-lived upload proof out of order and item snapshots.
       const itemsToSave = payload.items.map((line) => {

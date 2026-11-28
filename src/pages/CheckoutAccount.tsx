@@ -50,7 +50,7 @@ export function CheckoutAccount({ draft, onReady, onLogin, onBack }: {
         throw new Error("O código expirou ou é inválido. Peça outro código.");
       } else {
         setConfirming(true);
-        setNotice("Consulte o e-mail para validar o código. Se já tem conta, pode entrar.");
+        setNotice("Consulte o e-mail e introduza o código. Se recebeu um link de confirmação, confirme o endereço e depois escolha Já tenho conta.");
       }
     }, !confirming);
   }
