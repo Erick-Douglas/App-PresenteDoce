@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-28 · Preço absoluto por tamanho
+
+- Um grupo de tamanho define o preço do produto, com demais escolhas como acréscimos.
+- Mini 19,90 e Pequeno 45; primeira opção selecionada e preço da vitrine sincronizado.
+- Validação canónica, editor e resumos distinguem preço de acréscimo.
+- Migração específica e preservação dos valores de pedidos históricos.
+- Contrato: docs/PRECOS-POR-TAMANHO-2811.md.
+
 ## 2026-11-28 · Referências e busca
 
 - Fotos de referência com miniaturas locais, detalhes opcionais e resumo completo na ficha/sacola/finalização.

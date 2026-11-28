@@ -7,6 +7,7 @@ export type OptionGroup = {
   min: number;
   max: number;
   options: ProductOption[];
+  pricing?: "base" | "extra";
   legacyKey?: "variant" | "massa" | "recheios" | "flavors";
   maxByOption?: Record<string, number>;
 };
@@ -14,8 +15,17 @@ export type Selections = Record<string, string[]>;
 export function validateGroups(groups: OptionGroup[]) {
   if (!Array.isArray(groups) || groups.length > 10)
     throw Error("Use até 10 grupos de opções.");
+  if (groups.filter((g) => g.pricing === "base").length > 1)
+    throw Error("Use apenas um grupo para definir o preço do produto.");
   const ids = new Set<string>();
   for (const g of groups) {
+    if (
+      (g.pricing !== undefined && !["base", "extra"].includes(g.pricing)) ||
+      (g.pricing === "base" && (g.min !== 1 || g.max !== 1))
+    )
+      throw Error(
+        "O grupo de preço do produto exige uma escolha única obrigatória.",
+      );
     if (
       !g.title.trim() ||
       g.title.trim().length > 80 ||
@@ -95,14 +105,32 @@ export function selectedSummary(groups: OptionGroup[], selections: Selections) {
   return groups
     .map((g) => ({
       title: g.title,
+      pricing: g.pricing,
       options: g.options.filter((o) => selections[g.id]?.includes(o.id)),
     }))
     .filter((g) => g.options.length);
 }
 export function optionsExtra(groups: OptionGroup[], selections: Selections) {
-  return selectedSummary(groups, selections).reduce(
-    (n, g) => n + g.options.reduce((s, o) => s + o.extraCents, 0),
-    0,
+  return selectedSummary(groups, selections)
+    .filter((g) => g.pricing !== "base")
+    .reduce((n, g) => n + g.options.reduce((s, o) => s + o.extraCents, 0), 0);
+}
+export function configuredPrice(
+  baseCents: number,
+  groups: OptionGroup[],
+  selections: Selections,
+) {
+  const group = groups.find((g) => g.pricing === "base");
+  const option =
+    group?.options.find((o) => selections[group.id]?.includes(o.id)) ??
+    group?.options[0];
+  return (option?.extraCents ?? baseCents) + optionsExtra(groups, selections);
+}
+export function defaultPriceSelections(groups: OptionGroup[]): Selections {
+  return Object.fromEntries(
+    groups
+      .filter((g) => g.pricing === "base" && g.options.length)
+      .map((g) => [g.id, [g.options[0].id]]),
   );
 }
 export function hasPurchaseOptions(product: Product) {
@@ -129,6 +157,7 @@ export function legacyGroups(
     max,
     options: options.map((o) => ({ id: crypto.randomUUID(), ...o })),
     ...(legacyKey ? { legacyKey } : {}),
+    ...(legacyKey === "variant" ? { pricing: "base" as const } : {}),
   });
   if (product.variants?.length)
     groups.push(
@@ -138,7 +167,7 @@ export function legacyGroups(
         1,
         product.variants.map((v) => ({
           label: v.label,
-          extraCents: Math.max(0, Math.round((v.price - product.price) * 100)),
+          extraCents: Math.round(v.price * 100),
         })),
         "variant",
       ),

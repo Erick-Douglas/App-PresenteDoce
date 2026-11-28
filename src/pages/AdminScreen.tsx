@@ -167,7 +167,9 @@ function ProductForm({
 }) {
   const { settings } = useStore();
   const data = row?.details;
-  const [referenceStep, setReferenceStep] = useState(Boolean(data?.referenceStep));
+  const [referenceStep, setReferenceStep] = useState(
+    Boolean(data?.referenceStep),
+  );
   const [groupMode, setGroupMode] = useState<"category" | "product">(
     data?.optionGroupsMode ??
       (data && productOrderMode(data) !== "simple" ? "product" : "category"),
@@ -447,13 +449,21 @@ function ProductForm({
         throw new Error("Preencha o nome e a descrição.");
       if (!selectedCategory) throw new Error("Escolha uma categoria.");
       validateGroups(activeGroups);
-      const productPrice = priceFrom(price);
+      const priceGroup = activeGroups.find((g) => g.pricing === "base");
+      const productPrice = priceGroup?.options[0]
+        ? priceGroup.options[0].extraCents / 100
+        : priceFrom(price);
       if (published && productPrice <= 0)
         throw Error("O preço base deve ser superior a zero.");
-      const sizeGroup = activeGroups.find((g) => g.legacyKey === "variant");
+      const sizeGroup =
+        priceGroup ?? activeGroups.find((g) => g.legacyKey === "variant");
       const options = sizeGroup?.options.map((o) => ({
         label: o.label,
-        price: Math.round(productPrice * 100 + o.extraCents) / 100,
+        price:
+          Math.round(
+            (sizeGroup?.pricing === "base" ? 0 : productPrice * 100) +
+              o.extraCents,
+          ) / 100,
         ...(data?.variants?.find((v) => v.label === o.label)?.maxFlavors
           ? {
               maxFlavors: data.variants.find((v) => v.label === o.label)!
@@ -732,11 +742,15 @@ function ProductForm({
                               .map(
                                 (o) =>
                                   o.label +
-                                  (o.extraCents
-                                    ? " (+" +
+                                  (g.pricing === "base"
+                                    ? " (" +
                                       formatEuros(o.extraCents / 100) +
                                       ")"
-                                    : ""),
+                                    : o.extraCents
+                                      ? " (+" +
+                                        formatEuros(o.extraCents / 100) +
+                                        ")"
+                                      : ""),
                               )
                               .join(" · ")}
                           </p>
@@ -773,7 +787,11 @@ function ProductForm({
           >
             <h2 className="type-item text-primary">Imagem e publicação</h2>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={referenceStep} onChange={(event) => setReferenceStep(event.target.checked)} />
+              <input
+                type="checkbox"
+                checked={referenceStep}
+                onChange={(event) => setReferenceStep(event.target.checked)}
+              />
               Incluir etapa opcional de referências
             </label>
             {(preview || image) && (

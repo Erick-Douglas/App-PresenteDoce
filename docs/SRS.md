@@ -171,3 +171,8 @@ Incluir pelo menos: caso normal, validação inválida, cancelamento, erro/repet
 ### 28/11/2026 · Referências, confirmação e busca
 
 Decisão de Erick: card opcional de referências com fotos/miniaturas e detalhes de tema/cores/observações, resumo completo; check antes do retorno após confirmar; descrição uniforme de 104 px; mensagem WhatsApp por blocos. Busca cobre todo o catálogo independentemente da categoria, com campos de busca/login a 16 px no mobile e zoom manual preservado. [Contrato e critérios](REFERENCIAS-E-BUSCA-2811.md) substituem os trechos correspondentes da compra direta. Fotos privadas e checkout direto preservados; nenhuma migração/cadastro ativado.
+
+
+### 28/11/2026 · Preço definido pelo tamanho
+
+Erick confirmou que Tamanho define o preço absoluto e os outros grupos acrescentam valores. Mini 19,90; Pequeno 45; massa +2/recheio +3 = 50. Um grupo base obrigatório de escolha única, pré-seleção da primeira opção e preço da vitrine derivado. Cliente, editor e PostgreSQL seguem a mesma regra; pedidos históricos preservados. [Contrato e critérios](PRECOS-POR-TAMANHO-2811.md).

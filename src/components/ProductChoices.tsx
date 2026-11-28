@@ -64,9 +64,11 @@ export function ProductChoices({
               <span className={"choice-indicator"} aria-hidden="true"></span>
               <span className="flex-1 text-left">{option.label}</span>
               <span>
-                {option.extraCents
-                  ? "+" + formatEuros(option.extraCents / 100)
-                  : null}
+                {item.pricing === "base"
+                  ? formatEuros(option.extraCents / 100)
+                  : option.extraCents
+                    ? "+" + formatEuros(option.extraCents / 100)
+                    : null}
               </span>
             </button>
           );
@@ -101,7 +103,9 @@ export function ProductChoices({
     const next = {
       ...selections,
       [item.id]: chosen.includes(id)
-        ? chosen.filter((value) => value !== id)
+        ? item.pricing === "base"
+          ? chosen
+          : chosen.filter((value) => value !== id)
         : limit === 1
           ? [id]
           : [...chosen, id],
