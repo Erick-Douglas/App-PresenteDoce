@@ -20,7 +20,7 @@ export function PageHeader({
       >
         <ArrowLeft size={24} aria-hidden="true" />
       </button>
-      <h1>{title}</h1>
+      <h1 tabIndex={-1}>{title}</h1>
       {onMenu ? (
         <button
           type="button"

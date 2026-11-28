@@ -156,3 +156,8 @@ Quem pode ler, criar, alterar ou apagar. Recurso de qual loja/conta. Confirmaç�
 **E** devem permanecer preservados os itens não envolvidos.
 
 Incluir pelo menos: caso normal, validação inválida, cancelamento, erro/repetição e permissão. Citar ID do teste quando implementado.
+
+
+### Decisão de Erick · ficha e compra · 28/11/2026
+
+[Contrato vigente desta rodada](COMPRA-2811.md). Substitui a ficha compacta e a sacola em ícone da PR #32: foto 280 × 250 px com página rolável, quantidade no produto, sem favorito sobre a foto ou texto livre; tópicos 15 px com círculos, confirmação por etapas e sem Incluído/Estimado. Sacola compacta sem card de resumo, valor unitário abaixo do título; finalização inicia no topo e concentra itens, modalidade/endereço, data/hora, dados, pagamento e resumo/ação. O checkout MVP aceita pedidos para horários futuros sem prazo geral de 48 horas, ainda pendentes de confirmação; prazos específicos por produto aguardam definição. PWA instalada pode abrir sem barras; uma aba Safari não oferece controle integral das barras/gestos. SMTP/OAuth e demais lotes não foram ativados.

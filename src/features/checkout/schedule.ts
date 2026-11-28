@@ -103,10 +103,10 @@ export function slotProblem(
   if (!Number.isFinite(instant))
     return "Escolha uma data e um horário válidos.";
   if (instant < now + hours * 3600000)
-    return (
-      "Escolha data e horário com pelo menos " +
-      hours +
-      " horas de antecedência."
-    );
+    return hours === 0
+      ? "Escolha uma data e um horário futuros."
+      : "Escolha data e horário com pelo menos " +
+          hours +
+          " horas de antecedência.";
   return "";
 }

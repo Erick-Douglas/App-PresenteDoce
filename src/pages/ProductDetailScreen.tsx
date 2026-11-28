@@ -10,14 +10,7 @@ import {
   type Selections,
 } from "../features/products/options";
 import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  Check,
-  Heart,
-  Minus,
-  Plus,
-  ShoppingCart,
-} from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { ProductEditButton } from "../components/ProductEditButton";
 import { THEMED_CAKE_SIZES } from "../config/constants";
@@ -86,126 +79,6 @@ interface ProductDetailScreenProps {
   onEditProduct?: (id: string) => void;
 }
 
-// ── Badge "Obrigatório" ───────────────────────────────────────────────────────
-function RequiredBadge({ done }: { done: boolean }) {
-  return (
-    <span
-      className={`flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded transition-colors ${done ? "bg-emerald-50 text-emerald-900" : "bg-muted-fill text-muted"}`}
-    >
-      {done && <Check size={10} strokeWidth={3} />}
-      Obrigatório
-    </span>
-  );
-}
-
-// ── Linha de opção com radio ──────────────────────────────────────────────────
-function RadioRow({
-  label,
-  priceLabel,
-  selected,
-  onClick,
-}: {
-  label: string;
-  priceLabel?: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className="ui-choice"
-    >
-      <div
-        className={`w-[22px] h-[22px] rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ${selected ? "border-primary shadow-[0_0_0_4px_rgba(128,0,0,0.1)]" : "border-black/20"}`}
-      >
-        {selected && (
-          <div className="w-[12px] h-[12px] rounded-full bg-primary" />
-        )}
-      </div>
-      <span className="flex-1 text-sm text-on-surface leading-snug">
-        {label}
-      </span>
-      {priceLabel && (
-        <span className="font-bold text-sm text-primary shrink-0">
-          {priceLabel}
-        </span>
-      )}
-    </button>
-  );
-}
-
-// ── Linha de opção com checkbox (multi-select) ────────────────────────────────
-function CheckRow({
-  label,
-  priceLabel,
-  selected,
-  onClick,
-}: {
-  label: string;
-  priceLabel?: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className="ui-choice"
-    >
-      <div
-        className={`w-[22px] h-[22px] rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ${selected ? "border-primary bg-primary shadow-[0_0_0_4px_rgba(128,0,0,0.1)]" : "border-black/20"}`}
-      >
-        {selected && (
-          <Check size={12} strokeWidth={3} className="text-on-strong" />
-        )}
-      </div>
-      <span className="flex-1 text-sm text-on-surface leading-snug">
-        {label}
-      </span>
-      {priceLabel && (
-        <span className="font-bold text-sm text-primary shrink-0">
-          {priceLabel}
-        </span>
-      )}
-    </button>
-  );
-}
-
-// ── Seção com título e badge ──────────────────────────────────────────────────
-function Section({
-  title,
-  done,
-  optional,
-  hint,
-  children,
-}: {
-  title: string;
-  done?: boolean;
-  optional?: boolean;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="bg-surface">
-      <div className="px-6 pt-5 pb-1 flex justify-between items-center gap-3">
-        <h2 className="type-section text-on-surface">{title}</h2>
-        {!optional && <RequiredBadge done={!!done} />}
-        {optional && (
-          <span className="text-xs font-bold text-muted px-2.5 py-1 border border-black/10 rounded">
-            Opcional
-          </span>
-        )}
-      </div>
-      {hint && <p className="px-6 pb-1 text-xs text-muted">{hint}</p>}
-      <div className="px-6 pb-2">{children}</div>
-    </div>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
 export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   product,
   cart,
@@ -362,13 +235,6 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     }
   }, [editingItem]);
 
-  const isFav = favorites.includes(product.id);
-  const [favoriteNotice, setFavoriteNotice] = useState("");
-  React.useEffect(() => {
-    if (!favoriteNotice) return;
-    const timer = setTimeout(() => setFavoriteNotice(""), 2600);
-    return () => clearTimeout(timer);
-  }, [favoriteNotice]);
   const isSimples = product.simples === true;
   const orderMode = productOrderMode(product);
   const isConfiguravel = !hasGeneric && orderMode !== "simple";
@@ -421,25 +287,6 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     groups,
     selections,
   ]);
-
-  // Lógica: 1º clique = seleciona, 2º no mesmo = duplica ("só esse"), 3º = cancela
-  const handleRecheioSelect = (r: string) => {
-    if (recheio1 === r && recheio2 === r) {
-      setRecheio1("");
-      setRecheio2("");
-    } else if (recheio1 === r && !recheio2) {
-      setRecheio2(r); // duplica → "só esse recheio"
-    } else if (recheio2 === r && recheio1 !== r) {
-      setRecheio2("");
-    } else if (!recheio1) {
-      setRecheio1(r);
-    } else if (!recheio2) {
-      setRecheio2(r);
-    } else {
-      setRecheio1(r);
-      setRecheio2("");
-    }
-  };
 
   const available = stockFor(
     stock,
@@ -541,8 +388,6 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     onBack();
   };
 
-  const fmtExtra = (extra: number) => "+" + formatEuros(extra);
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -550,8 +395,8 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       exit={{ opacity: 0 }}
       className="mvp-product-detail bg-subtle"
     >
+      <PageHeader title="Detalhes" onBack={onBack} onMenu={onOpenMenu} />
       <div className="detail-sticky">
-        <PageHeader title="Detalhes" onBack={onBack} onMenu={onOpenMenu} />
         <ProductCard variant="detail">
           <div className="detail-card-media">
             <ProductCardImage
@@ -561,73 +406,65 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
               transition="product-feature"
             />
             {onEditProduct && (
-              <span
-                className="product-publication"
-                data-published={product.published !== false}
-              >
-                {product.published === false ? "Rascunho" : "Publicado"}
-              </span>
-            )}
-            <div className="detail-favorite">
-              <button
-                type="button"
-                aria-label="Favorito"
-                aria-pressed={isFav}
-                data-active={isFav}
-                onClick={(e) => {
-                  onToggleFavorite(product.id, e);
-                  setFavoriteNotice(
-                    isFav ? "Removido dos favoritos" : "Guardado nos favoritos",
-                  );
-                }}
-                className="product-detail-action product-favorite-action pointer-events-auto"
-              >
-                <Heart
-                  size={16}
-                  className={isFav ? "fill-current" : ""}
-                  aria-hidden="true"
+              <>
+                <span
+                  className="product-publication"
+                  data-published={product.published !== false}
+                >
+                  {product.published === false ? "Rascunho" : "Publicado"}
+                </span>
+                <ProductEditButton
+                  product={product}
+                  onEdit={onEditProduct}
+                  overlay
                 />
-              </button>
-            </div>
+              </>
+            )}
           </div>
           <div className="detail-card-copy">
-            <div className="flex justify-between items-start gap-2">
-              <h1 className="type-module text-on-surface">{product.name}</h1>
-              <ProductEditButton product={product} onEdit={onEditProduct} />
+            <h1 className="type-module">{product.name}</h1>
+            <p>{product.category}</p>
+            <div className="detail-price-row">
+              <strong className="detail-price">
+                {formatEuros(calculatedPrice || product.price * quantity)}
+              </strong>
+              <div
+                className="detail-quantity"
+                role="group"
+                aria-label="Quantidade do produto"
+              >
+                <button
+                  type="button"
+                  aria-label="Diminuir quantidade"
+                  disabled={quantity <= 1}
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                >
+                  <Minus size={16} />
+                </button>
+                <span aria-live="polite">{quantity}</span>
+                <button
+                  type="button"
+                  aria-label="Aumentar quantidade"
+                  onClick={() => setQuantity(quantity + 1)}
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
             </div>
-            <p className="text-sm text-muted">{product.category}</p>
-            {/* Preço total — bem visível */}
-            <div className="flex items-baseline gap-2">
-              {isConfiguravel &&
-              ((hasBoxOptions && !variant) || (!hasBoxOptions && !tamanho)) ? (
-                <span className="text-sm text-muted">
-                  Selecione uma opção para ver o preço
-                </span>
-              ) : (
-                <>
-                  <span className="type-page text-primary tabular-nums">
-                    {formatEuros(calculatedPrice)}
-                  </span>
-                  {quantity > 1 && (
-                    <span className="text-xs text-muted">{quantity}x</span>
-                  )}
-                  {isConfiguravel &&
-                    ((hasBoxOptions && variant) ||
-                      (!hasBoxOptions && tamanho)) && (
-                      <span className="text-xs text-muted">estimado</span>
-                    )}
-                </>
-              )}
-            </div>
+            {!hasSteps && (
+              <button
+                type="button"
+                className="ui-primary detail-add"
+                disabled={!canAdd}
+                onClick={handleAdd}
+              >
+                {editingItem ? "Atualizar no carrinho" : "Adicionar"}
+              </button>
+            )}
           </div>
         </ProductCard>
       </div>
       <div className="detail-content">
-        {favoriteNotice && (
-          <p role="status" className="sr-only">
-            {favoriteNotice}
-          </p>
-        )}
         <section className="detail-description">
           <h2 className="type-section">Descrição</h2>
           <p>{product.description}</p>
@@ -645,12 +482,14 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
             </button>
           </div>
         )}
-
         {hasSteps && (
           <ProductChoices
             groups={groups}
             selections={selections}
             onChange={changeSelections}
+            summaryTitle={product.name}
+            quantity={quantity}
+            totalPrice={calculatedPrice}
             referenceStep={
               product.referenceStep ? (
                 <ReferenceStep
@@ -673,263 +512,6 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
             busy={referenceBusy}
           />
         )}
-        {(hasGeneric || legacyChoices) && (
-          <section className="detail-observations">
-            <label className="module-field">
-              Observações
-              <textarea
-                className="ui-field"
-                rows={2}
-                maxLength={300}
-                value={observations}
-                onChange={(e) => setObservations(e.target.value)}
-                placeholder="Algo especial que devemos saber?"
-              />
-            </label>
-          </section>
-        )}
-        {/* ── BRIGADEIROS / SALGADOS ── */}
-        {!legacyChoices && isConfiguravel && hasBoxOptions && (
-          <div className="divide-y divide-black/[0.06]">
-            {/* Tamanho da Caixa / Quantidade */}
-            <Section
-              title={
-                orderMode === "salgados"
-                  ? "Selecione a quantidade"
-                  : "Selecione o tamanho da caixa"
-              }
-              done={!!variant}
-            >
-              {product.variants?.map((v) => (
-                <RadioRow
-                  key={v.label}
-                  label={v.label}
-                  priceLabel={formatEuros(v.price)}
-                  selected={variant === v.label}
-                  onClick={() => {
-                    setVariant(v.label);
-                    setSelectedFlavors((current) =>
-                      current.slice(
-                        0,
-                        v.maxFlavors ?? product.flavors?.length ?? 0,
-                      ),
-                    );
-                  }}
-                />
-              ))}
-            </Section>
-
-            {/* Sabores / Opções */}
-            {product.flavors && product.flavors.length > 0 && (
-              <Section
-                title={
-                  orderMode === "salgados"
-                    ? "Escolha as opções"
-                    : "Escolha os sabores"
-                }
-                optional
-                hint={
-                  variant
-                    ? "Escolha até " +
-                      flavorLimit +
-                      " opções. Detalhe as quantidades nas observações."
-                    : "Escolha primeiro o tamanho da caixa."
-                }
-              >
-                {product.flavors.map((f) => {
-                  const sel = selectedFlavors.includes(f);
-                  return (
-                    <CheckRow
-                      key={f}
-                      label={f}
-                      selected={sel}
-                      onClick={() => {
-                        if (sel) {
-                          setSelectedFlavors(
-                            selectedFlavors.filter((x) => x !== f),
-                          );
-                        } else {
-                          if (selectedFlavors.length >= flavorLimit) return;
-                          if (f === "Tudo misturado") {
-                            setSelectedFlavors(["Tudo misturado"]);
-                          } else {
-                            setSelectedFlavors([
-                              ...selectedFlavors.filter(
-                                (x) => x !== "Tudo misturado",
-                              ),
-                              f,
-                            ]);
-                          }
-                        }
-                      }}
-                    />
-                  );
-                })}
-              </Section>
-            )}
-
-            {/* Observações */}
-            <Section
-              title="Observações"
-              optional
-              hint="Ex: Quero 10 de Ninho e 15 de Brigadeiro"
-            >
-              <textarea
-                value={observations}
-                maxLength={300}
-                onChange={(e) => setObservations(e.target.value)}
-                placeholder="Especifique quantidades ou outros detalhes aqui..."
-                className="w-full h-24 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-              />
-            </Section>
-          </div>
-        )}
-
-        {/* ── BOLOS TEMÁTICOS ── */}
-        {!legacyChoices && isConfiguravel && !hasBoxOptions && (
-          <div className="divide-y divide-black/[0.06]">
-            {/* Tamanho */}
-            <Section title="Selecione o tamanho" done={!!tamanho}>
-              {tamanhos.map((t) => (
-                <RadioRow
-                  key={t.label}
-                  label={t.label}
-                  priceLabel={formatEuros(t.price)}
-                  selected={tamanho === t.label}
-                  onClick={() => setTamanho(t.label)}
-                />
-              ))}
-            </Section>
-
-            {/* Massa */}
-            <Section title="Selecione a massa" done={!!massa}>
-              {MASSAS_BT.map((m) => (
-                <RadioRow
-                  key={m.label}
-                  label={m.label}
-                  priceLabel={m.extra > 0 ? fmtExtra(m.extra) : undefined}
-                  selected={massa === m.label}
-                  onClick={() => setMassa(m.label)}
-                />
-              ))}
-            </Section>
-
-            {/* Recheio */}
-            <Section
-              title="Escolha o recheio"
-              done={!!recheio1}
-              hint="Até 2 opções. Clique 2x no mesmo para usar só ele."
-            >
-              {RECHEIOS_BT.map((r) => {
-                const sel = recheio1 === r.label || recheio2 === r.label;
-                const isDouble = recheio1 === r.label && recheio2 === r.label;
-                return (
-                  <CheckRow
-                    key={r.label}
-                    label={isDouble ? `${r.label} (somente este)` : r.label}
-                    priceLabel={r.extra > 0 ? fmtExtra(r.extra) : undefined}
-                    selected={sel}
-                    onClick={() => handleRecheioSelect(r.label)}
-                  />
-                );
-              })}
-            </Section>
-
-            {/* Tema */}
-
-            {/* Observações */}
-            <Section title="Observações" optional>
-              <textarea
-                value={observations}
-                maxLength={300}
-                onChange={(e) => setObservations(e.target.value)}
-                placeholder="Alguma informação adicional?"
-                className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-              />
-            </Section>
-          </div>
-        )}
-
-        {/* ── BOLOS CASEIROS (simples) ── */}
-        {!hasGeneric && isSimples && (
-          <div className="divide-y divide-black/[0.06]">
-            <Section title="Observações" optional>
-              <textarea
-                value={observations}
-                maxLength={300}
-                onChange={(e) => setObservations(e.target.value)}
-                placeholder="Algo especial que devemos saber?"
-                className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-              />
-            </Section>
-          </div>
-        )}
-
-        {/* ── GENÉRICO (Doces, Salgados, Kit Festa) ── */}
-        {!hasGeneric && !isSimples && !isConfiguravel && (
-          <Section title="Observações" optional>
-            <textarea
-              value={observations}
-              maxLength={300}
-              onChange={(e) => setObservations(e.target.value)}
-              placeholder="Alguma preferência ou pedido especial?"
-              className="w-full h-20 bg-subtle rounded-xl p-3.5 text-base text-on-surface border border-black/8 focus:border-primary/30 outline-none transition-all resize-none placeholder:text-muted mt-1"
-            />
-          </Section>
-        )}
-      </div>
-
-      {/* ── Barra de ação fixa ── */}
-      <div className="product-purchase-bar">
-        <div className="page-width flex flex-wrap items-center gap-2 py-2 sm:gap-4">
-          {/* Quantidade */}
-          <div className="flex shrink-0 items-center rounded-xl bg-muted-fill">
-            <button
-              type="button"
-              aria-label="Diminuir quantidade"
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              className="ui-icon-action"
-            >
-              <Minus size={14} aria-hidden="true" />
-            </button>
-            <span className="w-6 text-center text-sm tabular-nums">
-              {quantity}
-            </span>
-            <button
-              type="button"
-              aria-label="Aumentar quantidade"
-              onClick={() => setQuantity(quantity + 1)}
-              className="ui-icon-action"
-            >
-              <Plus size={14} aria-hidden="true" />
-            </button>
-          </div>
-
-          {!hasSteps && (
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={!canAdd}
-              className="ui-primary flex min-w-40 flex-1 items-center justify-between gap-2 text-left"
-            >
-              <div className="flex items-center gap-2">
-                <ShoppingCart
-                  size={15}
-                  className="hidden shrink-0 sm:block"
-                  aria-hidden="true"
-                />
-                <span>
-                  {editingItem ? "Atualizar no carrinho" : "Adicionar"}
-                </span>
-              </div>
-              {calculatedPrice > 0 && (
-                <span className="whitespace-nowrap tabular-nums">
-                  {formatEuros(calculatedPrice)}
-                </span>
-              )}
-            </button>
-          )}
-        </div>
       </div>
     </motion.div>
   );

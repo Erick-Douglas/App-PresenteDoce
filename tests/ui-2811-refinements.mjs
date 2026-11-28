@@ -171,7 +171,7 @@ try {
     const bag = page.getByRole("button", { name: /^Ver carrinho,/ });
     await bag.waitFor();
     const box = await bag.boundingBox();
-    assert.equal(box.width, 56);
+    assert.equal(box.width, 196);
     assert.equal(box.height, 56);
     assert.ok(width - box.x - box.width <= 18);
     await bag.click();
@@ -310,7 +310,12 @@ try {
       .querySelector(".detail-description")
       .getBoundingClientRect().width,
   }));
-  assert.ok(detailMetrics.height < detailMetrics.viewport * 0.47);
+  assert.equal(
+    await detail
+      .locator(".detail-card-media")
+      .evaluate((el) => el.getBoundingClientRect().width),
+    280,
+  );
   assert.ok(detailMetrics.topics >= 328);
   assert.equal(detailMetrics.topics, detailMetrics.description);
   assert.equal(
