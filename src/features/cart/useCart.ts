@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import type { CartItem, Product } from "../../config/types";
+import type { CartItem, OrderReferences, Product } from "../../config/types";
 import type { Selections } from "../products/options";
+import { activeStoreId } from "../products/storeContext";
 import { orderSubtotal } from "../checkout/order";
 export type CartOptions = {
+  references?: OrderReferences;
   sauce?: string;
   observations?: string;
   quantity?: number;
@@ -46,6 +48,7 @@ function itemFrom(product: Product, o: CartOptions): CartItem {
     normalizedSelections,
     options.observations ?? "",
     options.tema ?? "",
+    options.references ?? null,
   ]);
   return {
     ...product,
@@ -57,8 +60,19 @@ function itemFrom(product: Product, o: CartOptions): CartItem {
   };
 }
 export function useCart() {
-  const [cart, setCart] = useState<CartItem[]>([]),
+  const storageKey = "presente-doce:cart:" + activeStoreId();
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const data = JSON.parse(sessionStorage.getItem(storageKey) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  }),
     [showSuccessToast, setFeedback] = useState(false);
+  useEffect(() => {
+    try { sessionStorage.setItem(storageKey, JSON.stringify(cart)); } catch { /* Storage may be disabled. */ }
+  }, [cart, storageKey]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flash = useCallback(() => {
     clearTimeout(timer.current);

@@ -24,12 +24,12 @@ export async function storeAction<T = unknown>(
     throw Error(String(value.error));
   return value as T;
 }
-export const checkout = (payload: OrderPayload) =>
+export const checkout = (payload: OrderPayload, token?: string) =>
   storeAction<{
-    order: { id: string; reference: number; total_cents: number };
+    order: { id: string; reference: number; total_cents: number; delivery_pending: boolean; delivery_cents: number; currency: string };
     message: string;
     whatsapp_url: string;
-  }>('checkout', payload);
+  }>('checkout.mvp', payload, token);
 export function today(timezone = 'Europe/Lisbon') {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: timezone,

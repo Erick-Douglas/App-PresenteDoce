@@ -131,6 +131,13 @@ export type OrderPayload = {
     phone: string;
     email: string;
     address: string;
+    delivery_address?: {
+      street: string;
+      number: string;
+      postal_code: string;
+      city: string;
+      complement?: string;
+    };
     birth_date?: string | null;
   };
   customer_id?: string;
@@ -140,6 +147,7 @@ export type OrderPayload = {
     product_id: string;
     variant: string;
     quantity: number;
+    expected_unit_cents?: number;
     mode: "ready" | "preorder";
     configuration: Record<string, unknown>;
   }[];

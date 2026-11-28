@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AuthChallenge, challengeSiteKey } from '../components/AuthChallenge';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
-import { BUSINESS_INFO } from '../config/constants';
 import type { RecoveryCallback } from '../features/products/adminLink';
 import { AuthRateLimitError } from '../features/products/authRateLimit';
 import {
   catalogConfigured, redeemManualRecoveryLink, requestAdminRecovery, setAdminPassword,
-  signIn, signOut, type CatalogSession,
+  signIn, signOut, verifyEmailCode, type CatalogSession,
 } from '../features/products/catalogApi';
 
-const recoveryUrl = new URL('/admin?recuperar=1', BUSINESS_INFO.website).href;
+const recoveryUrl = new URL('/admin?recuperar=1', window.location.origin).href;
 const directRecovery = import.meta.env.VITE_DIRECT_RECOVERY === 'true';
 const primary = 'ui-primary';
 const secondary = 'ui-quiet-action';
@@ -19,7 +18,9 @@ const label = 'block space-y-1 text-sm text-on-surface';
 type Step = 'login' | 'request' | 'sent' | 'manual' | 'reset';
 type AuthStep = 'login' | 'request';
 
-export default function AccountForm({ initialRecovery, callback, onLogin, onRecoveryComplete }: {
+export default function AccountForm({ initialRecovery, callback, onLogin, onRecoveryComplete, teamOnly = false, initialEmail }: {
+  teamOnly?: boolean;
+  initialEmail?: string;
   initialRecovery: boolean;
   callback: RecoveryCallback | null;
   onLogin: (session: CatalogSession) => void;
@@ -28,7 +29,7 @@ export default function AccountForm({ initialRecovery, callback, onLogin, onReco
   const callbackToken = callback && 'token' in callback ? callback.token : '';
   const [step, setStep] = useState<Step>(() => callbackToken ? 'reset' : (initialRecovery || callback) ? 'request' : 'login');
   const [recoveryToken, setRecoveryToken] = useState(callbackToken);
-  const [email, setEmail] = useState(() => { try { return localStorage.getItem('presente-doce:login-email') ?? ''; } catch { return ''; } });
+  const [email, setEmail] = useState(() => { try { return initialEmail || localStorage.getItem('presente-doce:login-email') || ''; } catch { return ''; } });
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(callback && 'invalid' in callback ? 'Este link expirou ou já foi usado. Peça outro e-mail.' : '');
@@ -85,7 +86,7 @@ export default function AccountForm({ initialRecovery, callback, onLogin, onReco
     setError('');
     const password = new FormData(event.currentTarget).get('password');
     try {
-      const session = await signIn(email.trim(), String(password ?? ''), captchaToken);
+      const session = await signIn(email.trim(), String(password ?? ''), captchaToken, !teamOnly);
       if (active.current) {
         try {
           if (remember) localStorage.setItem('presente-doce:login-email', email.trim());
@@ -148,6 +149,26 @@ export default function AccountForm({ initialRecovery, callback, onLogin, onReco
     }
   }
 
+  async function verifyCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (authInFlight.current) return;
+    const code = new FormData(event.currentTarget).get("code");
+    authInFlight.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const session = await verifyEmailCode(email.trim(), String(code), "recovery");
+      if (!session) throw new Error("O código expirou ou é inválido.");
+      setRecoveryToken(session.token);
+      show("reset");
+    } catch (cause) {
+      if (!applyRateLimit(cause, "request")) setError("O código expirou ou é inválido. Peça outro código se for necessário.");
+    } finally {
+      authInFlight.current = false;
+      setBusy(false);
+    }
+  }
+
   function restartRecovery() {
     if (recoveryToken) void signOut(recoveryToken).catch(() => {});
     setRecoveryToken('');
@@ -176,27 +197,27 @@ export default function AccountForm({ initialRecovery, callback, onLogin, onReco
       {feedback}
       {authCheck}
       <div className="admin-actions">
-        <button type="submit" className={primary} disabled={submitDisabled}>{busy ? 'A enviar…' : 'Enviar link'}</button>
+        <button type="submit" className={primary} disabled={submitDisabled}>{busy ? 'A enviar…' : 'Enviar código'}</button>
         <button type="button" className={secondary} disabled={busy} onClick={() => show('login')}>Voltar a entrar</button>
       </div>
     </form>
   );
 
   if (step === 'sent') return (
-    <section className="space-y-3">
-      <h3 className="type-item text-on-surface">Confira o seu e-mail</h3>
-      <p role="status" className="text-sm leading-relaxed text-muted">
-        {directRecovery
-          ? 'Se o endereço estiver cadastrado, abra o botão do e-mail para escolher a nova senha.'
-          : 'Se o endereço estiver cadastrado, você receberá um e-mail. Use a recuperação manual com o endereço do botão.'}
-      </p>
+    <form onSubmit={verifyCode} className="space-y-4">
+      <h3 className="type-item">Confira o seu e-mail</h3>
+      <p role="status" className="text-sm text-muted">Introduza o código de uso único enviado para {email}.</p>
+      <label className={label}>Código do e-mail
+        <input name="code" className={field} required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" />
+      </label>
+      {feedback}
       <div className="admin-actions">
-        {!directRecovery && <button type="button" className={secondary} onClick={() => show('manual')}>Usar link manualmente</button>}
-        <button type="button" className={secondary} onClick={() => show('login')}>Voltar a entrar</button>
+        <button className={primary} disabled={busy || retrySeconds > 0}>Validar código</button>
+        <button type="button" className={secondary} disabled={busy} onClick={() => show('request')}>Pedir novo código</button>
+        {!directRecovery && teamOnly && <button type="button" className={secondary} onClick={() => show('manual')}>Usar link manualmente</button>}
       </div>
-    </section>
+    </form>
   );
-
   if (step === 'reset' || step === 'manual') return (
     <form onSubmit={changePassword} className="space-y-4">
       <h3 className="type-item text-on-surface">Escolha uma nova senha</h3>
@@ -219,10 +240,6 @@ export default function AccountForm({ initialRecovery, callback, onLogin, onReco
 
   return (
     <form onSubmit={login} className="admin-form">
-      <div className="space-y-1">
-        <h3 className="type-item text-primary">Bem-vinda de volta</h3>
-        <p className="text-sm text-muted">Entre com o e-mail da confeitaria para gerir a sua loja.</p>
-      </div>
       <section className="ui-glass-panel space-y-3">
         {emailField}
         <div>
@@ -236,7 +253,7 @@ export default function AccountForm({ initialRecovery, callback, onLogin, onReco
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} className="accent-primary" />
-          Manter sessão iniciada
+          Manter conectado
         </label>
       </section>
       {notice && <p role="status" className="text-sm text-on-surface">{notice}</p>}

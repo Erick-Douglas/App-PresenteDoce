@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { View } from "../config/types";
+import { exposesView } from "../features/platform/exposure";
 import { managementLinks } from "./ManagementNav";
 
 interface SidebarProps {
@@ -26,6 +27,7 @@ interface SidebarProps {
   onClose: () => void;
   onNavigate: (view: View) => void;
   isAdmin: boolean;
+  signedIn?: boolean;
   onPreview?: () => void;
   onLogin: () => void;
   onLogout: () => void;
@@ -38,6 +40,7 @@ export function Sidebar({
   onClose,
   onNavigate,
   isAdmin,
+  signedIn,
   onLogin,
   onPreview,
   onLogout,
@@ -121,7 +124,7 @@ export function Sidebar({
               ]
             : []),
           ...managementLinks
-            .filter((l) => l.view !== "home")
+            .filter((l) => l.view !== "home" && exposesView(l.view))
             .map((l) => ({
               icon: l.icon,
               label: l.view === "catalog-admin" ? "Gerir catálogo" : l.label,
@@ -140,7 +143,9 @@ export function Sidebar({
           },
           { icon: LogOut, label: "Sair da conta", action: onLogout },
         ]
-      : [{ icon: LogIn, label: "Entrar", action: onLogin }]),
+      : signedIn
+        ? [{ icon: LogOut, label: "Sair da conta", action: onLogout }]
+        : [{ icon: LogIn, label: "Entrar", action: onLogin }]),
   ];
 
   const groups = [

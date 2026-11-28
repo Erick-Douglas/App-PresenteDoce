@@ -1,7 +1,15 @@
 import type { OptionGroup, Selections } from "../features/products/options";
 export type ProductOrderMode = "simple" | "cake" | "brigadeiros" | "salgados";
 
+export type OrderReferences = {
+  draft: string;
+  text: string;
+  photos: { slot: number; path: string; proof: string }[];
+};
+
 export interface Product {
+  referenceStep?: boolean;
+  published?: boolean;
   id: string;
   name: string;
   description: string;
@@ -50,6 +58,7 @@ export type View =
   | "store-settings";
 
 export interface CartItem extends Product {
+  references?: OrderReferences;
   mode?: "ready" | "preorder";
   cartId: string;
   basePrice?: number;

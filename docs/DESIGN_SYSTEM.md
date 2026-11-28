@@ -1,17 +1,26 @@
 # Design System — Aplicativo Presente Doce
 
-**Versão 2.0 · consolidada em 21/11/2026**  
-**Estado:** referência da base existente para o trabalho no Figma; nova composição visual ainda será aprovada por Erick.
+**Versão 2.1 · 26/11/2026 · Europe/Lisbon**  
+**Estado:** direção visual vigente do MVP e dos módulos em sandbox. Os frames aprovados no UI-App-Confeit são a fonte oficial para a próxima implementação.
 
-[Índice](README.md) · [PRD](PRD.md) · [Briefing Figma](BRIEFING-FIGMA.md) · [Mapa](MAPA-DE-TELAS.md) · [SRS](SRS.md)
+[Índice](README.md) · [PRD](PRD.md) · [Mapa](MAPA-DE-TELAS.md) · [SRS](SRS.md) · [Figma UI-App-Confeit](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=17-4341)
 
 ## 1. Propósito e fonte única
 
-A linguagem visual combina confeitaria artesanal refinada, leitura simples e autonomia de uso pelo celular. A regra nova definida por Erick é experimentar e aprovar o design no Figma antes de retomar as alterações de interface.
+A linguagem visual combina confeitaria artesanal refinada, leitura simples e autonomia de uso pelo celular. A direção de 26/11 estabelece a precedência do Figma aprovado sobre as composições e orientações visuais anteriores.
 
-A fonte de tokens implementados é [tokens.css](../src/design-system/tokens.css). O Figma deve mapear seus estilos/variáveis a esses conceitos e registrar mudanças propostas. Após aprovação, ajustar tokens e componentes compartilhados; cores e medidas soltas por tela tornam a manutenção inconsistente.
+Usar tokens de cor, tipografia, ícones, componentes de formulário, bottom sheets e espaçamentos do padrão aprovado em toda a interface, inclusive nos módulos em sandbox. Mapear estilos e variáveis do Figma a [tokens.css](../src/design-system/tokens.css). Valores divergentes devem ser reconciliados nos tokens e componentes comuns.
 
-Este documento descreve a base do código e os critérios de revisão. Não afirma que todos os detalhes atuais tenham sido aceitos. O [histórico anterior](https://github.com/Erick-Douglas/App-PresenteDoce/blob/e79ff700e168527f28f9b5534e9de91e42e2ad3a/docs/DESIGN_SYSTEM.md) permanece no GitHub.
+Metadados do Figma foram conferidos em 26/11. A cota do conector impediu a extração dos valores aplicados e dos vínculos de variáveis. As tabelas de cores e dimensões abaixo identificam a base implementada até que o executor faça a correspondência com os frames. [Histórico da base](https://github.com/Erick-Douglas/App-PresenteDoce/blob/e79ff700e168527f28f9b5534e9de91e42e2ad3a/docs/DESIGN_SYSTEM.md)
+
+### 1.1 Referências no Figma
+
+| Fonte | Uso |
+| --- | --- |
+| [Brand Kit](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2048-746) · [Paleta](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2047-772) | Conferir assinaturas da marca e valores efetivamente aplicados nos frames. Nomes de camadas legadas não validam fontes ou cores. |
+| [Componentes](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2032-14893) · [Top Header](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2066-1070) | Usar as variantes Loja e Gestão e manter uma base comum de ícones e espaçamentos. |
+| [Card de Produto](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2066-1011) · [Carrinho Flutuante](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2032-14854) | Reusar variantes Visitante e Live Mode e a entrada de sacola. |
+| [Telas e IDs na SRS](SRS.md#1-escopo-e-rastreabilidade) | Vincular layout, estado e critério de aceite por controle. Na Tela 05, confirmar a variante final da sacola e localizar ou aprovar o frame do formulário único. |
 
 ## 2. Identidade e tipografia
 
@@ -44,7 +53,7 @@ Usar pesos da família disponível; títulos se distinguem por hierarquia e espa
 | Atenção             | #855B1E | #EBC47C |
 | Destrutivo/erro     | #A13B2E | #F4A69B |
 
-As cores são os valores atuais, não aprovação definitiva do desenho. Tokens de fills, bordas e texto semântico acompanham cada tema. A cor da marca pode variar por loja; texto sobre a marca exige contraste verificado. O coração de favorito usa vermelho próprio #E6384B. Fotografias/logos não devem ser invertidos com filtro CSS.
+As cores correspondem aos tokens do código local e servem para reconciliar a implementação com o Figma. Superfícies, bordas e textos semânticos acompanham o tema. Verificar contraste sobre a cor da loja. Preservar as cores originais de fotografias e logótipos.
 
 ## 4. Dimensões e componentes
 
@@ -64,19 +73,19 @@ CSS de composição:
 
 O índice de importação é [src/index.css](../src/index.css). Nenhum arquivo de estilos é alterado nesta consolidação documental.
 
-## 5. Composição vigente a levar para revisão
+## 5. Composição e variantes de lançamento
 
-Home: marca em linha própria, saudação/busca no bordô, catálogo em neutro; Todos primeiro e selecionado; categoria individual sem repetir o título abaixo. Fotos, nome, descrição breve, preço e +. Produto configurável abre grupos; simples pode adicionar. Retorno +1 local e sacola com quantidade/total.
+As Telas 01–05 da [matriz de referência](SRS.md#1-escopo-e-rastreabilidade) governam a composição do MVP. Usar as variantes de header, card e ficha para distinguir visitante e Live Mode. Busca, categorias, grupos de escolha e retorno da sacola seguem os componentes e espaçamentos desses frames.
 
-Ficha: voltar e coração separados sobre a foto, com vidro branco a 7%, borda translúcida e blur. Retorno claro, coração vermelho, aviso de guardar/remover. Sem badge Personalizável, assistente flutuante ou entrega no produto. Categorias e produtos recebem lápis apenas em gestão; categoria tem alvo 48 px/ícone 26 px, produto 44 px/ícone 19 px na base.
+Na ficha pública, priorizar leitura e personalização. Controles de edição aparecem apenas no Live Mode autorizado. Medidas de toque da base e estados de foco devem ser conferidos ao reaproveitar os componentes.
 
-Checkout: cabeçalho compacto; títulos de card distinguíveis, sacola e contagem de unidades, editar/apagar no topo direito, valor sobre quantidade à direita, subtotal após os itens. Dados pessoais com título e ícone à direita. Formulários e resumo compartilham tokens.
+Na sacola, distinguir cada linha e sua configuração, quantidades, valores e ações. Finalizar compra leva ao formulário único. Usar o mesmo padrão de campos, feedback e bottom sheets. Enquanto houver duas variantes de Tela 05, registrar a escolha e seus estados antes do aceite.
 
-Gestão: título do módulo no cabeçalho, ações principais à direita, cancelar e excluir com hierarquia própria. Seletores em lista ancorada; seções secundárias recolhíveis; guardas de gravação/falha e versão. As posições finais serão aprovadas nos frames e definidas na SRS.
+O desenho contém ações que precisam de ajuste de recorte. Cadastro e Google/Apple ficam fora do login de equipa, menu e barra inferior de produção só levam a destinos habilitados, e cupom/seleção parcial precisam de decisão funcional. Na sacola, os dois exemplos exibem subtotal de 64,80 € e total de 864,80 €. O exemplo deve ser reconciliado com o cálculo canónico. [Questões da SRS](SRS.md#8-questões-abertas-para-revisão)
 
 ## 6. Navegação, perfil e tema
 
-Avatar à esquerda e hambúrguer à direita na base. Visitante usa menu compacto; gestão abre viewport completo, com títulos de grupo externos e módulos em pílulas. Preservar uma entrada de menu por contexto, navegação inferior/rail administrativa e prévia do cliente.
+Seguir as variantes aprovadas de cabeçalho e menu. No Live Mode, filtrar destinos e ações de acordo com as flags de produção. A prévia como cliente preserva a sessão e apresenta apenas a jornada pública.
 
 Claro/Escuro/Sistema são escolhas persistidas no aparelho; Sistema acompanha a preferência do ambiente. Perfil da própria conta permite foto/nome; apresentação não concede papel administrativo.
 
@@ -94,4 +103,4 @@ Claro/Escuro/Sistema são escolhas persistidas no aparelho; Sistema acompanha a 
 
 ## 8. Critério da próxima revisão
 
-Cobertura de todas as TEL/INT/CTX, componentes reutilizáveis, links de protótipo e matriz de estados. Os ensaios da base não substituem aprovação visual de Erick ou validação operacional de Gabriela. Frame aprovado + requisito SRS + teste de aceite formam a referência de implementação. [Passagem para Figma](BRIEFING-FIGMA.md).
+O aceite do lançamento cobre as Telas 01–05, as variantes públicas e Live Mode, o formulário de checkout e os estados de acesso e falha que as acompanham. Usar frame aprovado, requisito SRS e teste de aceite. Os demais módulos conservam o mesmo padrão visual em sandbox e têm validação por lote próprio. [SRS](SRS.md)

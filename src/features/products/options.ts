@@ -106,6 +106,7 @@ export function optionsExtra(groups: OptionGroup[], selections: Selections) {
   );
 }
 export function hasPurchaseOptions(product: Product) {
+  if (product.referenceStep) return true;
   return product.optionGroups !== undefined
     ? product.optionGroups.length > 0
     : !!product.configuravel;

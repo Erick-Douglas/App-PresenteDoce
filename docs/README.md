@@ -1,13 +1,13 @@
 # Documentação do aplicativo
 
-**Índice consolidado em 21/11/2026.** Próxima fase: design no Figma e especificação funcional por Erick. A base publicada é referência de levantamento; o novo design ainda não tem aceite.
+**Índice atualizado em 26/11/2026.** A direção vigente é o MVP Web App/PWA por link, com as Telas 01–05, checkout rápido e Live Mode para a equipa da loja.
 
 ## Começar aqui
 
 1. [PRD](PRD.md): o que é o app, por que existe, público, regras, módulos, limites e evolução.
-2. [Briefing Figma](BRIEFING-FIGMA.md) e [mapa de telas](MAPA-DE-TELAS.md): passagem para o próximo agente, páginas/estados e critérios de entrega.
-3. [Design System](DESIGN_SYSTEM.md): identidade, tokens e componentes existentes a revisar.
-4. [ERS/SRS](SRS.md): modelo para Erick escrever o comportamento depois do Figma.
+2. [Figma UI-App-Confeit](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=17-4341) e [mapa de telas](MAPA-DE-TELAS.md): referência visual oficial e relação com os IDs históricos. O [briefing de design de 21/11](BRIEFING-FIGMA.md) documenta a etapa anterior.
+3. [Design System](DESIGN_SYSTEM.md): direção visual e correspondência entre tokens/componentes e os frames.
+4. [ERS/SRS](SRS.md): requisitos e critérios do MVP, questões abertas, flags de sandbox e Meus Pedidos.
 5. [Roadmap](ROADMAP.md): pendências, responsável e ordem de retomada.
 
 ## Guias técnicos e contratos da base
@@ -47,4 +47,4 @@ PRD: produto/escopo. Figma aprovado: composição visual. SRS aprovada: comporta
 
 O par departamental fica na raiz da empresa. O Word original de Gabriela e dados da planilha permanecem no diretório privado; não copiar dados operacionais/credenciais para este repositório público.
 
-Nenhum arquivo foi removido para esta consolidação. Fontes anteriores substituídas no PRD/Design System/Roadmap permanecem no histórico Git. O novo Figma e a SRS preenchida serão entregas posteriores, não concluídas por este índice.
+Fontes anteriores substituídas no PRD, Design System e Roadmap permanecem no histórico Git. As condições de implementação e liberação do MVP estão na SRS e no Roadmap.
