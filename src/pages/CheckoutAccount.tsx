@@ -108,6 +108,12 @@ export function CheckoutAccount({
 
   return (
     <form className="grid gap-4" onSubmit={submit}>
+      {!buyerSignupEnabled && (
+        <p role="status" className="form-notice">
+          O cadastro de clientes estará disponível em breve. Se já tem conta,
+          pode entrar abaixo.
+        </p>
+      )}
       {standalone ? (
         <>
           <label className="module-field">
@@ -234,12 +240,6 @@ export function CheckoutAccount({
             </label>
           ))}
         </fieldset>
-      )}
-      {!buyerSignupEnabled && (
-        <p role="status" className="form-notice">
-          O cadastro de clientes estará disponível em breve. Se já tem conta,
-          pode entrar abaixo.
-        </p>
       )}
       {buyerSignupEnabled && (
         <AuthChallenge key={challenge} onToken={setCaptcha} />
