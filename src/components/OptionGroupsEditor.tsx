@@ -11,15 +11,19 @@ function ExtraPrice({
   value,
   onChange,
   label,
+  base,
 }: {
   value: number;
   onChange: (n: number) => void;
   label: string;
+  base?: boolean;
 }) {
   const [text, setText] = useState(() => formatCatalogPrice(value / 100));
   return (
     <label className="module-field option-extra">
-      <span>Acréscimo ({currencySymbol})</span>
+      <span>
+        {base ? "Preço do produto" : "Acréscimo"} ({currencySymbol})
+      </span>
       <input
         aria-label={label}
         className="ui-field"
@@ -90,7 +94,8 @@ export function OptionGroupsEditor({
           <h2 className="type-item">Grupos e opções de compra</h2>
           <p className="text-xs text-muted mt-1">
             Ex.: Massa, Recheio ou Acabamento. As opções podem estar incluídas
-            ou acrescentar valor.
+            ou acrescentar valor. Um grupo de tamanho pode definir o preço do
+            produto.
           </p>
         </div>
         <button
@@ -169,10 +174,47 @@ export function OptionGroupsEditor({
               </button>
             </div>
           </div>
+          <label className="module-field">
+            <span>Preço deste grupo</span>
+            <select
+              className="ui-field"
+              aria-label={"Preço do grupo " + (i + 1)}
+              value={g.pricing ?? "extra"}
+              onChange={(e) =>
+                update(
+                  g.id,
+                  e.target.value === "base"
+                    ? {
+                        pricing: "base",
+                        min: 1,
+                        max: 1,
+                        maxByOption: undefined,
+                      }
+                    : { pricing: "extra" },
+                )
+              }
+            >
+              <option value="extra">Acrescenta ao preço</option>
+              <option
+                value="base"
+                disabled={value.some(
+                  (other) => other.id !== g.id && other.pricing === "base",
+                )}
+              >
+                Define o preço do produto
+              </option>
+            </select>
+            <span className="text-xs text-muted">
+              {g.pricing === "base"
+                ? "Cada opção é o preço completo deste tamanho. A primeira define o valor inicial na vitrine."
+                : "O valor de cada opção soma ao preço do produto."}
+            </span>
+          </label>
           <div className="option-group-rules">
             <label className="inline-flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
+                disabled={g.pricing === "base"}
                 checked={g.min > 0}
                 onChange={(e) =>
                   update(g.id, { min: e.target.checked ? 1 : 0 })
@@ -187,6 +229,7 @@ export function OptionGroupsEditor({
                 type="number"
                 min={0}
                 max={30}
+                disabled={g.pricing === "base"}
                 value={g.min}
                 onChange={(e) => update(g.id, { min: Number(e.target.value) })}
               />
@@ -198,6 +241,7 @@ export function OptionGroupsEditor({
                 type="number"
                 min={1}
                 max={30}
+                disabled={g.pricing === "base"}
                 value={g.max}
                 onChange={(e) =>
                   update(g.id, {
@@ -230,8 +274,14 @@ export function OptionGroupsEditor({
                   />
                 </label>
                 <ExtraPrice
+                  base={g.pricing === "base"}
                   value={o.extraCents}
-                  label={"Acréscimo " + (i + 1) + "." + (j + 1)}
+                  label={
+                    (g.pricing === "base" ? "Preço " : "Acréscimo ") +
+                    (i + 1) +
+                    "." +
+                    (j + 1)
+                  }
                   onChange={(n) =>
                     update(g.id, {
                       options: g.options.map((x) =>
@@ -260,7 +310,9 @@ export function OptionGroupsEditor({
           </div>
           <div className="form-actions">
             <span className="text-xs text-muted mr-auto">
-              0,00 = incluído. Os acréscimos são cobrados por unidade.
+              {g.pricing === "base"
+                ? "Preço final do tamanho, por unidade."
+                : "0,00 = incluído. Os acréscimos são cobrados por unidade."}
             </span>
             <button
               type="button"

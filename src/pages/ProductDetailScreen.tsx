@@ -5,7 +5,8 @@ import { ReferenceStep } from "../components/ReferenceStep";
 import type { OrderReferences } from "../config/types";
 import { ProductChoices } from "../components/ProductChoices";
 import {
-  optionsExtra,
+  configuredPrice,
+  defaultPriceSelections,
   legacyGroups,
   selectionProblem,
   type Selections,
@@ -168,7 +169,9 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     );
   const [selections, setSelections] = useState<Selections>(() =>
     hasGeneric
-      ? cleanSelections(editingItem?.selections ?? {})
+      ? cleanSelections(
+          editingItem?.selections ?? defaultPriceSelections(groups),
+        )
       : legacySelections(editingItem),
   );
   function changeSelections(next: Selections) {
@@ -240,7 +243,9 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       setTema("");
       setVariant("");
       setSelectedFlavors([]);
-      setSelections({});
+      setSelections(
+        hasGeneric ? cleanSelections(defaultPriceSelections(groups)) : {},
+      );
     }
   }, [editingItem]);
 
@@ -258,7 +263,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   const calculatedPrice = useMemo(() => {
     if (hasGeneric)
       return (
-        ((Math.round(product.price * 100) + optionsExtra(groups, selections)) *
+        (configuredPrice(Math.round(product.price * 100), groups, selections) *
           quantity) /
         100
       );

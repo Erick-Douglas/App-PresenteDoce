@@ -116,6 +116,7 @@ const optionGroup = z
       .min(1)
       .max(30),
     legacyKey: z.enum(["variant", "massa", "recheios", "flavors"]).optional(),
+    pricing: z.enum(["base", "extra"]).optional(),
     maxByOption: z.record(uuid, z.number().int().min(0).max(30)).optional(),
   })
   .strict();
@@ -618,7 +619,7 @@ export async function handleRequest(
                   .map(
                     (o: any) =>
                       o.label +
-                      (o.extraCents ? " (+" + fmt(o.extraCents) + ")" : ""),
+                      (g.pricing === "base" ? " (" + fmt(o.extraCents) + ")" : o.extraCents ? " (+" + fmt(o.extraCents) + ")" : ""),
                   )
                   .join(", "),
             ),

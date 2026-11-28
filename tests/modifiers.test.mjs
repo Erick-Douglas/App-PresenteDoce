@@ -255,7 +255,8 @@ test("modifiers and preorder: real SQL validation, inheritance, snapshots, tenan
             ],
           )
         ).rows[0].d;
-        assert.equal(resolved.extra_cents, 300);
+        assert.equal(resolved.extra_cents, 0);
+        assert.equal(resolved.base_cents, 800);
         await scope(db);
       },
     );
