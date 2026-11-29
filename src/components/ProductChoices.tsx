@@ -67,7 +67,7 @@ export function ProductChoices({
                 {item.pricing === "base"
                   ? formatEuros(option.extraCents / 100)
                   : option.extraCents
-                    ? "+" + formatEuros(option.extraCents / 100)
+                    ? formatEuros(option.extraCents / 100)
                     : null}
               </span>
             </button>

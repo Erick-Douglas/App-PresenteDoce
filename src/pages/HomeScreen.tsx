@@ -1,6 +1,5 @@
 import { type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { Search } from "lucide-react";
 import type { CatalogCategory, Product } from "../config/types";
 import type { StorePresentation } from "../features/products/storePresentation";
 import { filterCatalog } from "../features/products/catalogFilter";
@@ -15,9 +14,7 @@ interface HomeScreenProps extends CatalogActions {
   isAdmin: boolean;
   catalogNotice: ReactNode;
   presentation: StorePresentation;
-  search: string;
   selection: string | null;
-  onSearch: (value: string) => void;
   onSelect: (value: string) => void;
   onEditCategory?: (id: string) => void;
 }
@@ -29,22 +26,19 @@ export function HomeScreen({
   isAdmin,
   catalogNotice,
   presentation,
-  search,
   selection,
-  onSearch,
   onSelect,
   onEditCategory,
   ...actions
 }: HomeScreenProps) {
   const current =
-    search.trim() || selection === "" || selection === null
+    selection === "" || selection === null
       ? undefined
       : (categories.find(
           (category) => (category.id ?? category.name) === selection,
         ) ?? categories[0]);
-  const results = filterCatalog(products, current, "", search);
+  const results = filterCatalog(products, current, "", "");
   function chooseCategory(id: string) {
-    onSearch("");
     onSelect(id);
   }
   const groups = new Map<string, Product[]>();
@@ -66,7 +60,7 @@ export function HomeScreen({
     >
       <section aria-labelledby="home-greeting" className="store-masthead">
         <Header onOpenMenu={onOpenMenu} />
-        <div className="page-width pb-4 pt-2 sm:pb-8 sm:pt-8">
+        <div className="page-width pb-3 pt-2 sm:pb-4 sm:pt-8">
           <h1 id="home-greeting" className="type-display text-on-strong">
             {isAdmin
               ? "Olá, " + presentation.admin_name + "!"
@@ -75,29 +69,6 @@ export function HomeScreen({
           <p className="mt-1 text-sm text-on-primary">
             {presentation.home_description}
           </p>
-          <label className="home-search mt-4 flex min-h-12 max-w-2xl items-center gap-2.5 px-4">
-            <Search
-              size={19}
-              strokeWidth={1.7}
-              aria-hidden="true"
-              className="shrink-0"
-            />
-            <span className="sr-only">O que você procura?</span>
-            <input
-              type="search"
-              enterKeyHint="search"
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  event.currentTarget.blur();
-                }
-              }}
-              value={search}
-              onChange={(event) => onSearch(event.target.value)}
-              placeholder="O que você procura?"
-              className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-on-primary/90"
-            />
-          </label>
         </div>
       </section>
       <div className="page-width space-y-4 pt-2 sm:pt-4">
@@ -143,11 +114,7 @@ export function HomeScreen({
         <section aria-label="Produtos" className="catalog-sections">
           <p
             role="status"
-            className={
-              search.trim() || !results.length
-                ? "py-2 text-sm text-muted"
-                : "sr-only"
-            }
+            className={!results.length ? "py-2 text-sm text-muted" : "sr-only"}
           >
             {results.length
               ? results.length +

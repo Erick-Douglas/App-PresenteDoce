@@ -160,7 +160,6 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [editingCartItem, setEditingCartItem] = useState<CartItem | null>(null);
   const [activeRecCategory, setActiveRecCategory] = useState("all");
-  const [homeSearch, setHomeSearch] = useState("");
   const [homeSelection, setHomeSelection] = useState<string | null>("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const {
@@ -237,7 +236,9 @@ export default function App() {
 
   const {
     cart,
-    clearCart,
+    completePurchase,
+    selectItem,
+    selectAll,
     cartTotal,
     showSuccessToast,
     addToCart,
@@ -246,16 +247,17 @@ export default function App() {
   } = useCart();
   useEffect(() => {
     if (currentView === "home" && checkoutDraft.receipt) {
-      clearCart();
+      completePurchase(checkoutDraft.submittedItems);
       setCheckoutDraft((value) => ({
         ...value,
         receipt: undefined,
         submittedSignature: undefined,
         submittedCartKey: undefined,
+        submittedItems: undefined,
         intent: undefined,
       }));
     }
-  }, [currentView, checkoutDraft.receipt, clearCart]);
+  }, [currentView, checkoutDraft.receipt, completePurchase]);
   const { favorites, toggleFavorite } = useFavorites();
   const { products, categories, status, reload, applyChange } = useCatalog();
   const managing = session?.admin === true && !preview;
@@ -778,9 +780,7 @@ export default function App() {
                     isAdmin={managing}
                     catalogNotice={catalogNotice}
                     presentation={presentation}
-                    search={homeSearch}
                     selection={homeSelection}
-                    onSearch={setHomeSearch}
                     onSelect={setHomeSelection}
                     {...commonProps}
                     onProductClick={handleProductClick}
@@ -847,6 +847,8 @@ export default function App() {
                     setDraft={setCheckoutDraft}
                     cart={cart}
                     session={session}
+                    onSelectItem={selectItem}
+                    onSelectAll={selectAll}
                     onUpdateQuantity={updateQuantity}
                     onEditItem={handleEditCartItem}
                     onNavigate={handleNavigate}

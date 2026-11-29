@@ -185,7 +185,10 @@ try {
   await role(page, "Confirmar").click();
   await page.getByText("Adicionado ao seu carrinho", { exact: true }).waitFor();
   await openBag(page);
-  await page.locator(".checkout-line-total").getByText(/50,00/).waitFor();
+  await page
+    .locator(".checkout-line-total")
+    .getByText(/100,00/)
+    .waitFor();
   await role(page, "Finalizar compra").click();
   await page.getByLabel("Nome", { exact: true }).fill("Preço Fixture");
   await page.getByLabel("WhatsApp", { exact: true }).fill("+351000000444");
@@ -219,7 +222,9 @@ try {
   await admin.getByLabel("Preço 1.2", { exact: true }).fill("48,00");
   await shot(admin, "price-editor");
   await role(admin, "Guardar produto").click();
-  await admin.getByLabel("Preço do grupo 1", {exact:true}).waitFor({state:"hidden"});
+  await admin
+    .getByLabel("Preço do grupo 1", { exact: true })
+    .waitFor({ state: "hidden" });
   await platform.query(async () => {
     await platform.db.exec("reset role");
     const d = (

@@ -58,6 +58,7 @@ export type View =
   | "store-settings";
 
 export interface CartItem extends Product {
+  checkoutSelected?: boolean;
   references?: OrderReferences;
   mode?: "ready" | "preorder";
   cartId: string;

@@ -17,6 +17,7 @@ export type CheckoutDraft = {
   payment: "cash" | "mbway" | "wise";
   submittedSignature?: string;
   submittedCartKey?: string;
+  submittedItems?: { cartId: string; quantity: number }[];
   intent?: {
     signature: string;
     key: string;

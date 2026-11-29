@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-29 · Sacola seletiva e refinamentos da vitrine
+
+- Vitrine sem busca e scrollbar de categorias; catálogo mais acima.
+- Tópicos com padding/gaps de 8/8/4/8 px e valores sem prefixo +.
+- Selecionar todos/alguns itens; checkout e subtotal só dos marcados.
+- Total por quantidade na linha; frames alinhados e rodapé fixo da sacola.
+- Data/hora sem sobreposição; Nakedcake com tamanho definindo preço.
+- Primeiro grupo novo inicia como preço base; demais como acréscimos.
+- Contrato: docs/VITRINE-E-SACOLA-2911.md.
+
 ## 2026-11-28 · Preço absoluto por tamanho
 
 - Um grupo de tamanho define o preço do produto, com demais escolhas como acréscimos.
