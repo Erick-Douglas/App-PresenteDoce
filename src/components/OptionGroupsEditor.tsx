@@ -108,6 +108,7 @@ export function OptionGroupsEditor({
               {
                 id: crypto.randomUUID(),
                 title: "",
+                pricing: value.length ? "extra" : "base",
                 min: 1,
                 max: 1,
                 options: [],
@@ -140,7 +141,11 @@ export function OptionGroupsEditor({
                 required
                 maxLength={80}
                 value={g.title}
-                placeholder="Ex.: Escolha a massa"
+                placeholder={
+                  g.pricing === "base"
+                    ? "Ex.: Escolha o tamanho"
+                    : "Ex.: Escolha a massa"
+                }
                 onChange={(e) => update(g.id, { title: e.target.value })}
               />
             </label>

@@ -1,3 +1,4 @@
+import { settlePurchasedItems, type PurchasedItem } from "./selection";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { CartItem, OrderReferences, Product } from "../../config/types";
 import type { Selections } from "../products/options";
@@ -54,6 +55,7 @@ function itemFrom(product: Product, o: CartOptions): CartItem {
     ...product,
     ...options,
     cartId,
+    checkoutSelected: true,
     quantity: o.quantity ?? 1,
     selectedSauce: o.sauce,
     basePrice: o.basePrice ?? product.price,
@@ -62,16 +64,20 @@ function itemFrom(product: Product, o: CartOptions): CartItem {
 export function useCart() {
   const storageKey = "presente-doce:cart:" + activeStoreId();
   const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const data = JSON.parse(sessionStorage.getItem(storageKey) || "[]");
-      return Array.isArray(data) ? data : [];
-    } catch {
-      return [];
-    }
-  }),
+      try {
+        const data = JSON.parse(sessionStorage.getItem(storageKey) || "[]");
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }),
     [showSuccessToast, setFeedback] = useState(false);
   useEffect(() => {
-    try { sessionStorage.setItem(storageKey, JSON.stringify(cart)); } catch { /* Storage may be disabled. */ }
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(cart));
+    } catch {
+      /* Storage may be disabled. */
+    }
   }, [cart, storageKey]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flash = useCallback(() => {
@@ -87,7 +93,13 @@ export function useCart() {
         const found = items.find((i) => i.cartId === next.cartId);
         return found
           ? items.map((i) =>
-              i === found ? { ...i, quantity: i.quantity + next.quantity } : i,
+              i === found
+                ? {
+                    ...i,
+                    checkoutSelected: true,
+                    quantity: i.quantity + next.quantity,
+                  }
+                : i,
             )
           : [...items, next];
       });
@@ -99,7 +111,9 @@ export function useCart() {
     (oldId: string, product: Product, options: CartOptions = {}) => {
       const next = itemFrom(product, options);
       setCart((items) => {
-        if (!items.some((i) => i.cartId === oldId)) return items;
+        const previous = items.find((i) => i.cartId === oldId);
+        if (!previous) return items;
+        next.checkoutSelected = previous.checkoutSelected !== false;
         const other = items.find(
           (i) => i.cartId !== oldId && i.cartId === next.cartId,
         );
@@ -108,7 +122,12 @@ export function useCart() {
               .filter((i) => i.cartId !== oldId)
               .map((i) =>
                 i === other
-                  ? { ...i, quantity: i.quantity + next.quantity }
+                  ? {
+                      ...i,
+                      checkoutSelected:
+                        i.checkoutSelected !== false || next.checkoutSelected,
+                      quantity: i.quantity + next.quantity,
+                    }
                   : i,
               )
           : items.map((i) => (i.cartId === oldId ? next : i));
@@ -146,7 +165,31 @@ export function useCart() {
     },
     [addToCart],
   );
+  const selectItem = useCallback(
+    (id: string, selected: boolean) =>
+      setCart((items) =>
+        items.map((item) =>
+          item.cartId === id ? { ...item, checkoutSelected: selected } : item,
+        ),
+      ),
+    [],
+  );
+  const selectAll = useCallback(
+    (selected: boolean) =>
+      setCart((items) =>
+        items.map((item) => ({ ...item, checkoutSelected: selected })),
+      ),
+    [],
+  );
+  const completePurchase = useCallback(
+    (purchased?: PurchasedItem[]) =>
+      setCart((items) => settlePurchasedItems(items, purchased)),
+    [],
+  );
   return {
+    selectItem,
+    selectAll,
+    completePurchase,
     cart,
     cartTotal: orderSubtotal(cart),
     showSuccessToast,

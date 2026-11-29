@@ -1,3 +1,4 @@
+import { selectedCartItems } from "../features/cart/selection";
 import { ReferenceSummary } from "../components/ReferenceSummary";
 import { PageHeader } from "../components/PageHeader";
 import { selectedSummary } from "../features/products/options";
@@ -54,6 +55,8 @@ type Props = {
   cart: CartItem[];
   draft: CheckoutDraft;
   setDraft: Dispatch<SetStateAction<CheckoutDraft>>;
+  onSelectItem: (id: string, selected: boolean) => void;
+  onSelectAll: (selected: boolean) => void;
   onUpdateQuantity: (id: string, quantity: number) => void;
   onEditItem: (item: CartItem) => void;
   onNavigate: (view: View) => void;
@@ -123,7 +126,9 @@ function orderPayload(
 }
 
 export function CartScreen({
-  cart,
+  cart: allCart,
+  onSelectItem,
+  onSelectAll,
   draft,
   setDraft,
   onUpdateQuantity,
@@ -133,6 +138,13 @@ export function CartScreen({
   session,
 }: Props) {
   const { store, settings, blocks, days, reload } = useStore();
+  const cart = selectedCartItems(allCart);
+  const selectAllInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (selectAllInput.current)
+      selectAllInput.current.indeterminate =
+        cart.length > 0 && cart.length < allCart.length;
+  }, [cart.length, allCart.length]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [phase, setPhase] = useState<"bag" | "checkout">(() =>
@@ -145,6 +157,11 @@ export function CartScreen({
     return () => window.removeEventListener("pageshow", returned);
   }, []);
   const inFlight = useRef(false);
+  const displayedItems = phase === "bag" ? allCart : cart;
+  useEffect(() => {
+    if (!cart.length && phase === "checkout" && !draft.receipt && !draft.intent)
+      setPhase("bag");
+  }, [cart.length, phase, draft.receipt, draft.intent]);
   const currentCartKey = JSON.stringify(
     cart.map((i) => [
       i.cartId,
@@ -220,6 +237,7 @@ export function CartScreen({
         receipt: undefined,
         submittedSignature: undefined,
         submittedCartKey: undefined,
+        submittedItems: undefined,
       }));
       setPhase("bag");
     }
@@ -365,6 +383,10 @@ export function CartScreen({
         ...profile,
         submittedSignature: currentSignature,
         submittedCartKey: currentCartKey,
+        submittedItems: cart.map((item) => ({
+          cartId: item.cartId,
+          quantity: item.quantity,
+        })),
         intent: undefined,
         receipt: saved,
       };
@@ -418,7 +440,7 @@ export function CartScreen({
         onBack={() => (phase === "bag" ? onNavigate("home") : setPhase("bag"))}
         onMenu={onOpenMenu}
       />
-      {!cart.length ? (
+      {!allCart.length ? (
         <div className="module-panel">
           <ShoppingBag size={24} />
           <h2 className="type-section">O carrinho está vazio.</h2>
@@ -448,14 +470,30 @@ export function CartScreen({
                 </span>
                 <span>Os seus produtos</span>
                 <span className="checkout-item-count">
-                  {cart.reduce((n, i) => n + i.quantity, 0)}{" "}
-                  {cart.reduce((n, i) => n + i.quantity, 0) === 1
+                  {displayedItems.reduce((n, i) => n + i.quantity, 0)}{" "}
+                  {displayedItems.reduce((n, i) => n + i.quantity, 0) === 1
                     ? "item"
                     : "itens"}
                 </span>
               </h2>
+              {phase === "bag" && (
+                <label className="bag-select-all">
+                  <input
+                    ref={selectAllInput}
+                    type="checkbox"
+                    checked={cart.length === allCart.length}
+                    onChange={(event) =>
+                      onSelectAll(event.currentTarget.checked)
+                    }
+                  />
+                  Selecionar todos
+                  <span>
+                    {cart.length} de {allCart.length}
+                  </span>
+                </label>
+              )}
               <ul className="checkout-items">
-                {cart.map((item, index) => (
+                {displayedItems.map((item, index) => (
                   <li
                     key={item.cartId}
                     aria-label={"Item " + (index + 1) + " · " + item.name}
@@ -467,9 +505,29 @@ export function CartScreen({
                         </span>
                       )}
                       <div className="checkout-item-info">
-                        <h3 className="type-item">{item.name}</h3>
+                        <div className="checkout-item-heading">
+                          {phase === "bag" && (
+                            <input
+                              type="checkbox"
+                              aria-label={
+                                "Selecionar item " +
+                                (index + 1) +
+                                " · " +
+                                item.name
+                              }
+                              checked={item.checkoutSelected !== false}
+                              onChange={(event) =>
+                                onSelectItem(
+                                  item.cartId,
+                                  event.currentTarget.checked,
+                                )
+                              }
+                            />
+                          )}
+                          <h3 className="type-item">{item.name}</h3>
+                        </div>
                         <p className="checkout-line-total">
-                          {formatEuros(item.price)}
+                          {formatEuros(orderSubtotal([item]))}
                         </p>
                         <p className="checkout-item-options">
                           {[
@@ -752,16 +810,22 @@ export function CartScreen({
             {phase === "bag" && (
               <footer className="bag-total-bar">
                 <div>
-                  <span>Total</span>
+                  <span>Subtotal selecionado</span>
                   <strong>{formatEuros(subtotal)}</strong>
                 </div>
                 <button
                   type="button"
                   className="ui-primary"
+                  disabled={!cart.length || busy}
                   onClick={() => setPhase("checkout")}
                 >
                   Finalizar compra
                 </button>
+                {!cart.length && (
+                  <p role="status" className="bag-selection-hint">
+                    Selecione pelo menos um produto.
+                  </p>
+                )}
               </footer>
             )}
             {phase === "checkout" && (
