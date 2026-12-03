@@ -1,15 +1,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { AppSelect } from "../../components/AppSelect";
-import {
-  ActionForm,
-  cents,
-  Empty,
-  Field,
-  Metrics,
-  Panel,
-  text,
-} from "../../components/ModuleUI";
+import { ActionForm, cents, Empty, Field, Metrics, Panel, text } from "../../components/ModuleUI";
 import { formatEuros } from "../../features/checkout/order";
 import { downloadJson, today } from "../../features/platform/api";
 import { useStore } from "../../features/platform/StoreProvider";

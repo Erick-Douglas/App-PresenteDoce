@@ -1,13 +1,6 @@
 import React from "react";
 import { PageHeader } from "../components/PageHeader";
-import {
-  Facebook,
-  Instagram,
-  Mail,
-  Menu,
-  MessageCircle,
-  Phone,
-} from "lucide-react";
+import { Facebook, Instagram, Mail, MessageCircle, Phone } from "lucide-react";
 import { View } from "../config/types";
 import { BUSINESS_INFO } from "../config/constants";
 import { motion } from "framer-motion";

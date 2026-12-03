@@ -1,143 +1,59 @@
-# Design System — Aplicativo Presente Doce
+# Design System · Aplicativo
 
-**Atualização vigente ·03/12/2026:** [fechamento e precedência das decisões de28/29nov e03dez](CABECALHO-E-FECHAMENTO-0312.md). As decisões datadas mais recentes substituem os trechos históricos correspondentes abaixo.
+**Vigente em03/12/2026.** A limpeza consolida os estilos e regras existentes, sem criar um novo desenho. [PRD](PRD.md) · [SRS](SRS.md) · [Arquitetura](ARCHITECTURE.md) · [Changelog](../CHANGELOG.md)
 
-**Versão 2.1 · 26/11/2026 · Europe/Lisbon**  
-**Estado:** direção visual vigente do MVP e dos módulos em sandbox. Os frames aprovados no UI-App-Confeit são a fonte oficial para a próxima implementação.
+## Identidade e fontes
 
-[Índice](README.md) · [PRD](PRD.md) · [Mapa](MAPA-DE-TELAS.md) · [SRS](SRS.md) · [Figma UI-App-Confeit](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=17-4341)
+Confeitaria artesanal refinada, com fotos como destaque, superfícies claras, texto legível, bordô nas ações e dourado em detalhes da marca/sacola. Lato é a fonte de interface (400/700); Great Vibes é reservada à expressão da marca. Fontes locais e licenças permanecem em public/fonts. Não substituir identidade ao refatorar o código.
 
-## 1. Propósito e fonte única
+Referência visual: [UI-App-Confeit/Figma](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=17-4341), PNGs privados aprovados, composição Coffee e hierarquia de gestão Gestly. PNGs de revisão ficam fora de public/dist. A marca Presente Doce continua no piloto; a extração para um produto neutro é etapa posterior.
 
-A linguagem visual combina confeitaria artesanal refinada, leitura simples e autonomia de uso pelo celular. A direção de 26/11 estabelece a precedência do Figma aprovado sobre as composições e orientações visuais anteriores.
+## Onde alterar
 
-Usar tokens de cor, tipografia, ícones, componentes de formulário, bottom sheets e espaçamentos do padrão aprovado em toda a interface, inclusive nos módulos em sandbox. Mapear estilos e variáveis do Figma a [tokens.css](../src/design-system/tokens.css). Valores divergentes devem ser reconciliados nos tokens e componentes comuns.
-
-Metadados do Figma foram conferidos em 26/11. A cota do conector impediu a extração dos valores aplicados e dos vínculos de variáveis. As tabelas de cores e dimensões abaixo identificam a base implementada até que o executor faça a correspondência com os frames. [Histórico da base](https://github.com/Erick-Douglas/App-PresenteDoce/blob/e79ff700e168527f28f9b5534e9de91e42e2ad3a/docs/DESIGN_SYSTEM.md)
-
-### 1.1 Referências no Figma
-
-| Fonte | Uso |
+| Arquivo | Responsabilidade |
 | --- | --- |
-| [Brand Kit](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2048-746) · [Paleta](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2047-772) | Conferir assinaturas da marca e valores efetivamente aplicados nos frames. Nomes de camadas legadas não validam fontes ou cores. |
-| [Componentes](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2032-14893) · [Top Header](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2066-1070) | Usar as variantes Loja e Gestão e manter uma base comum de ícones e espaçamentos. |
-| [Card de Produto](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2066-1011) · [Carrinho Flutuante](https://www.figma.com/design/kwaIAoWW1V3sIdVNXqGlLl/UI-App-Confeit?node-id=2032-14854) | Reusar variantes Visitante e Live Mode e a entrada de sacola. |
-| [Telas e IDs na SRS](SRS.md#1-escopo-e-rastreabilidade) | Vincular layout, estado e critério de aceite por controle. Na Tela 05, confirmar a variante final da sacola e localizar ou aprovar o frame do formulário único. |
+| src/design-system/tokens.css | Fontes locais, cores semânticas, dimensões, pesos e temas |
+| src/design-system/typography.css | Classes e hierarquia tipográfica compartilhadas |
+| src/design-system/components.css | Superfícies, formulários, navegação, catálogo, compra, gestão e breakpoints vigentes |
+| src/design-system/top-header.css | Geometria comum de navegação |
+| src/design-system/brand.ts | Validação de contraste da cor configurável |
+| src/index.css | Entrada/ordem de imports, sem remendos por rodada |
 
-## 2. Identidade e tipografia
+As folhas antigas de aparência/jornada/MVP/prints foram consolidadas respeitando ordem de cascata e layers. Não criar outra folha datada para sobrepor o padrão. Corrigir a regra/componente vigente, preservando estados de hover, foco, desativado, erro e tema. Classes utilitárias ainda compõem detalhes locais; uma alteração de tokens não autoriza afirmar que não resta nenhum valor específico de componente.
 
-| Função                              | Base                                                               |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| Marca                               | Presente Doce; assinatura clara com presente dourado no topo bordô |
-| Bordô                               | #800000                                                            |
-| Dourado                             | #FBCE00                                                            |
-| Creme de apoio                      | #FFF6DB                                                            |
-| Leitura, campos, navegação, títulos | Lato 400 e 700                                                     |
-| Assinatura/saudação                 | Great Vibes 400, uso restrito                                      |
-| Corpo                               | 1rem; entrelinha 1,5 na base                                       |
-| Secundário/legenda                  | 0,875rem / 0,75rem                                                 |
-| Escalas fluidas                     | Display, página, módulo e seção definidos em tokens.css            |
+## Grid, tipografia e controles
 
-Usar pesos da família disponível; títulos se distinguem por hierarquia e espaçamento, não por aumentar tudo. Figma deve mostrar título de página, card, produto, valor, informação secundária e aviso em contexto.
+- Base8px; seções16px. Título de categoria até o card16px; produtos vizinhos8px horizontal/vertical. Conteúdo responsivo, sem largura mínima que exceda320px.
+- Títulos de páginas20px; texto-base16px; tópicos15px na composição atual. Peso700 para hierarquia/valores e400 para texto. Campos mobile mantêm pelo menos16px para evitar zoom automático de foco, sem bloquear o zoom manual.
+- Alvo de toque44px mesmo quando o ícone visível é menor. Ação principal à direita; cancelar/voltar secundário e excluir destrutivo distintos. Não agrupar retorno e favorito numa ação só nem duplicar menu.
+- Estados de publicação/erro não se confundem com sucesso. Bordas/sombras discretas separam grupos; glassmorphism onde já aprovado, com contraste e alternativa legível.
+- Claro/Escuro/Sistema e cor configurável têm base preservada para evolução. A interface de perfil/aparência continua oculta no recorte atual; não expor só porque o tema existe.
 
-## 3. Superfícies e semânticas
+## Cabeçalho único
 
-| Papel               | Claro   | Escuro  |
-| ------------------- | ------- | ------- |
-| Canvas              | #F7F5F3 | #151519 |
-| Superfície          | #FFFFFF | #1E1E22 |
-| Sutil               | #FAFAF9 | #242428 |
-| Preenchimento suave | #F5F5F4 | #2C2C31 |
-| Texto principal     | #1A1A1A | #F3F1ED |
-| Texto secundário    | #57534E | #AAA6AD |
-| Borda               | #E7E5E4 | #34343B |
-| Sucesso             | #2D6446 | #91D4A6 |
-| Atenção             | #855B1E | #EBC47C |
-| Destrutivo/erro     | #A13B2E | #F4A69B |
+TopHeader é a base de Header na Home, PageHeader nas internas e AdminPage na gestão; Login usa a mesma geometria com variante da marca. Slots: retorno/avatar, título/marca central, ação de menu quando fornecida pela tela.
 
-As cores correspondem aos tokens do código local e servem para reconciliar a implementação com o Figma. Superfícies, bordas e textos semânticos acompanham o tema. Verificar contraste sobre a cor da loja. Preservar as cores originais de fotografias e logótipos.
+Laterais/topo/base8px, linha48px, controles44×44px; altura64px mais safe-area superior aplicada uma vez. Laterais respeitam recortes do aparelho. Medir a superfície disponível: viewport público, conteúdo após sidebar no desktop administrativo e diálogo no Login centralizado. Cabeçalho da sacola/checkout não fica limitado à largura dos cards. Título longo usa reticências sem perder nome acessível.
 
-## 4. Dimensões e componentes
+Rolagem normal, sem sticky. Não tingir artificialmente a barra de hora/Wi-Fi. Navegador e sistema controlam suas barras/gestos; PWA instalada e app Capacitor têm contextos próprios. Não prometer imersão nativa por abrir um link.
 
-Base: controle de toque 44 px, card 14 px de raio, campo 10 px, largura de página até 72rem e de formulário administrativo até 52rem; gutters/paddings fluidos. Um ícone compacto pode ocupar área de toque maior que sua parte visível.
+## Catálogo, detalhe e sacola
 
-Componentes do código: Header, AdminPage, Sidebar, ManagementNav, CatalogCard/Grid, CategoryEditButton, ProductEditButton, ProductChoices, OptionGroupsEditor, FloatingCart, StoreDialog, AppSelect e os blocos Panel/Field/Metrics/Empty/ActionForm. Mapear equivalentes editáveis no Figma, incluindo foco, hover, pressionado, ocupado, desativado e erro.
+- Produto usa ProductCard/CatalogCard e variantes comuns para visitante/Live Mode. Foto livre de likes; + padrão no canto superior esquerdo e edição contextual à direita. Categoria tem edição maior e área de toque suficiente. Preço legível, sem A partir de ou disponibilidade de pronta entrega no recorte ativo.
+- Home começa em Todos, categorias horizontais sem scrollbar e sem busca. Categoria escolhida não repete título acima dos produtos; Todos agrupa por título.
+- Ficha tem card superior com foto/quantidade, descrição uniforme104px e tópicos em etapas. Foto280×250px no tamanho de referência, com contenção responsiva. Sem observações genéricas, Incluído, Estimado ou bloco Feito para si. Detalhes opcionais pertencem ao card de referências habilitado.
+- Tópicos: título8px do topo/lateral internos; lista8px após título; opções4px entre si; Avançar8px após última opção. Círculos de escolha coerentes, sem prefixo + antes dos preços. Grupo base define preço, extras acrescentam; texto obrigatório/limites não vira ruído visual além do necessário para validar.
+- Check de confirmação aparece antes de voltar à origem; feedback não cobre a sacola. Sacola expandida após adicionar e compacta depois de interação, inferior direita, ícone dourado e quantidade.
+- Linhas da sacola/checkout compartilham frame, padding8px junto às divisórias, topo dos textos/ações alinhado à foto e controles inferiores na base dela. Valor sob título é total por quantidade; lápis/lixeira no topo direito. Selecionar todos e estado parcial são visíveis; rodapé da sacola é fixo com área segura e espaço para o conteúdo.
 
-CSS de composição:
+## Checkout e gestão
 
-- [components.css](../src/design-system/components.css): elementos comuns e vitrine.
-- [platform.css](../src/design-system/platform.css): módulos/gestão.
-- [journey.css](../src/design-system/journey.css): jornada compartilhada.
-- [modifiers.css](../src/design-system/modifiers.css): grupos e edição.
-- [appearance.css](../src/design-system/appearance.css): perfil, menu e aparência.
-- [cart.css](../src/design-system/cart.css): ficha/carrinho/checkout.
-- [typography.css](../src/design-system/typography.css): papéis de texto.
+Finalização inicia no topo com foco no título, sem teclado automático. Cards para itens, entrega/recolha, data/hora, dados, pagamento e resumo. Data/hora ficam em coluna até420px e não ultrapassam bordas. Morada estruturada sem API Google nesta etapa. Não reintroduzir convite de conta nem recibo intermediário.
 
-O índice de importação é [src/index.css](../src/index.css). Nenhum arquivo de estilos é alterado nesta consolidação documental.
+Gestão usa o mesmo padrão de cabeçalho, controles e fontes; seções em superfícies com hierarquia clara, abas/pílulas horizontais e dados carregados antes de avaliação visual. Módulos avançados preservam os mesmos componentes no sandbox. Cores de ação/status precisam de semântica e contraste, sem tornar todos os elementos bordô por conveniência.
 
-## 5. Composição e variantes de lançamento
+## Verificação e manutenção
 
-As Telas 01–05 da [matriz de referência](SRS.md#1-escopo-e-rastreabilidade) governam a composição do MVP. Usar as variantes de header, card e ficha para distinguir visitante e Live Mode. Busca, categorias, grupos de escolha e retorno da sacola seguem os componentes e espaçamentos desses frames.
+Conferir320/393/768/1440, contraste, teclado/foco, scroll, movimento reduzido e estados de rede. Capturar a tela estabilizada: não comparar enquanto carregando, animando ou com hover acidental. Mudanças de aparência começam por um componente/tela no tamanho de referência antes de replicar. Regressão automatizada, Preview, produção, teste físico e aceite operacional são evidências distintas.
 
-Na ficha pública, priorizar leitura e personalização. Controles de edição aparecem apenas no Live Mode autorizado. Medidas de toque da base e estados de foco devem ser conferidos ao reaproveitar os componentes.
-
-Na sacola, distinguir cada linha e sua configuração, quantidades, valores e ações. Finalizar compra leva ao formulário único. Usar o mesmo padrão de campos, feedback e bottom sheets. Enquanto houver duas variantes de Tela 05, registrar a escolha e seus estados antes do aceite.
-
-O desenho contém ações que precisam de ajuste de recorte. Cadastro e Google/Apple ficam fora do login de equipa, menu e barra inferior de produção só levam a destinos habilitados, e cupom/seleção parcial precisam de decisão funcional. Na sacola, os dois exemplos exibem subtotal de 64,80 € e total de 864,80 €. O exemplo deve ser reconciliado com o cálculo canónico. [Questões da SRS](SRS.md#8-questões-abertas-para-revisão)
-
-## 6. Navegação, perfil e tema
-
-Seguir as variantes aprovadas de cabeçalho e menu. No Live Mode, filtrar destinos e ações de acordo com as flags de produção. A prévia como cliente preserva a sessão e apresenta apenas a jornada pública.
-
-Claro/Escuro/Sistema são escolhas persistidas no aparelho; Sistema acompanha a preferência do ambiente. Perfil da própria conta permite foto/nome; apresentação não concede papel administrativo.
-
-Área segura faz parte da página, sem pseudo-elemento fixo pintando a área da hora/Wi-Fi e sem mudança de cor por scroll. Meta solicita transparent; aparência física depende do navegador/SO. Figma deve indicar essas limitações em vez de simular capacidades nativas como entregues.
-
-## 7. Regras de UX para todos os módulos
-
-- Usar o mesmo vocabulário e padrão de ação para guardar, cancelar, editar, excluir e voltar.
-- Distinguir adicionar nova personalização de editar uma linha existente.
-- Dar feedback local e acessível sem cobrir a sacola ou a confirmação.
-- Preservar formulário ao falhar/voltar; seletores, teclado e diálogos mantêm foco/scroll.
-- Diferenciar estado vazio, carregando, sem resultado, erro e sem permissão.
-- Tema escuro deve manter texto, bordas, avisos e controles legíveis em todos os módulos.
-- Validar celular/tablet/desktop; ações fixas não sobrepõem conteúdo ou teclado.
-
-## 8. Critério da próxima revisão
-
-O aceite do lançamento cobre as Telas 01–05, as variantes públicas e Live Mode, o formulário de checkout e os estados de acesso e falha que as acompanham. Usar frame aprovado, requisito SRS e teste de aceite. Os demais módulos conservam o mesmo padrão visual em sandbox e têm validação por lote próprio. [SRS](SRS.md)
-
-
-### Refinamento solicitado por Erick · 28/11/2026
-
-[Critérios e validação desta rodada](PD-2811-REFINAMENTO.md). O pedido atual substitui a sacola no topo/barra extensa por um único ícone inferior direito, iguala visitante e Live Mode em 16/8 px e reduz o topo da ficha. Cabeçalho comum: voltar, título central, menu. Login segue o PNG e o avatar abre diretamente o acesso; depois de autenticado fica inativo. Google/Apple permanecem indisponíveis por decisão de Erick. Em 28/11 ele confirmou que não há SMTP e pediu preparar a conexão para a próxima etapa: cadastro de cliente com campos pronto e ensaiado em fixture, sem ativação pública de envio. Agenda/Financeiro/Clientes permanecem restritos pelo recorte MVP; os quatro atalhos têm estados de disponibilidade explícitos. Sem nova migração ou alteração dos dados reais nesta rodada. Publicação e aceite são registrados separadamente no Daily Log.
-
-
-### Decisão de Erick · ficha e compra · 28/11/2026
-
-[Contrato vigente desta rodada](COMPRA-2811.md). Substitui a ficha compacta e a sacola em ícone da PR #32: foto 280 × 250 px com página rolável, quantidade no produto, sem favorito sobre a foto ou texto livre; tópicos 15 px com círculos, confirmação por etapas e sem Incluído/Estimado. Sacola compacta sem card de resumo, valor unitário abaixo do título; finalização inicia no topo e concentra itens, modalidade/endereço, data/hora, dados, pagamento e resumo/ação. O checkout MVP aceita pedidos para horários futuros sem prazo geral de 48 horas, ainda pendentes de confirmação; prazos específicos por produto aguardam definição. PWA instalada pode abrir sem barras; uma aba Safari não oferece controle integral das barras/gestos. SMTP/OAuth e demais lotes não foram ativados.
-
-
-### Decisão de Erick · compra direta e vitrine inicial · 28/11/2026
-
-[Contrato vigente](COMPRA-DIRETA-2811.md). Entrada raiz diretamente na vitrine, sem Welcome. Checkout sem pergunta de conta e sem ações de recibo: gravar e abrir WhatsApp na mesma aba, persistindo tentativa/referência e prevenindo duplicação. Voltar à vitrine após confirmação prepara uma compra nova. Ficha com cabeçalho normal, painel compacto e foto preservada; descrição 128 px, sem banner de edição. Sacola 196 px após adicionar, recolhida a 80 px após interação. Favoritos, perfil/aparência e instalação ficam ocultos no menu; os recursos futuros permanecem preservados. Cadastro público segue desativado. Esta decisão substitui os trechos correspondentes da PR #33, sem mudar a política de prazo ou o banco.
-
-
-### 28/11/2026 · Referências, confirmação e busca
-
-Decisão de Erick: card opcional de referências com fotos/miniaturas e detalhes de tema/cores/observações, resumo completo; check antes do retorno após confirmar; descrição uniforme de 104 px; mensagem WhatsApp por blocos. Busca cobre todo o catálogo independentemente da categoria, com campos de busca/login a 16 px no mobile e zoom manual preservado. [Contrato e critérios](REFERENCIAS-E-BUSCA-2811.md) substituem os trechos correspondentes da compra direta. Fotos privadas e checkout direto preservados; nenhuma migração/cadastro ativado.
-
-
-### 28/11/2026 · Preço definido pelo tamanho
-
-Erick confirmou que Tamanho define o preço absoluto e os outros grupos acrescentam valores. Mini 19,90; Pequeno 45; massa +2/recheio +3 = 50. Um grupo base obrigatório de escolha única, pré-seleção da primeira opção e preço da vitrine derivado. Cliente, editor e PostgreSQL seguem a mesma regra; pedidos históricos preservados. [Contrato e critérios](PRECOS-POR-TAMANHO-2811.md).
-
-
-### 29/11/2026 · Vitrine, tópicos e sacola seletiva
-
-Decisão de Erick: vitrine sem busca e sem scrollbar de categorias; tópicos com medidas 8/8/4/8 px e preços sem +. Seleção por configuração na sacola, subtotal/checkout somente dos marcados, linhas exibindo preço × quantidade e preservação dos não comprados. Frame compartilhado, rodapé fixo e data/hora contidos. Nakedcake corrigido para preço por tamanho, e primeiro grupo novo começa como base. [Contrato e critérios](VITRINE-E-SACOLA-2911.md).
-
-
-### 03/12/2026 · Cabeçalho comum e fechamento
-
-Decisão de Erick: todas as páginas usam TopHeader (PageHeader nas internas e AdminPage na gestão), com8px nas laterais/topo/base, linha48px e controles44px; total64px mais safe-area. Home/Login conservam variante de marca. A superfície administrativa desktop começa após o menu lateral; Login mede a superfície do diálogo. Sacola/checkout não limitam mais o cabeçalho pela largura dos cards. Rolagem normal e foco inicial da finalização preservados. [Contrato vigente, histórico consolidado, critérios e pendências](CABECALHO-E-FECHAMENTO-0312.md). Limpeza do repositório e novas features aguardam outro comando. Aceite da liderança separado do fechamento da execução.
+A limpeza de03/12 inclui comparação de estilos/geometria contra a base, além das jornadas de compra/gestão e regras. Resultados, limitações, versões e parecer ficam no Daily Log compartilhado; o changelog resume a entrega. As decisões anteriores estão preservadas na versão Git anterior e no arquivo técnico privado, sem competir com este padrão vigente.

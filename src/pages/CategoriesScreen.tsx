@@ -1,13 +1,10 @@
 import { PageHeader } from "../components/PageHeader";
 import { motion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
+
 import { CategoryEditButton } from "../components/CategoryEditButton";
 import { CatalogGrid, type CatalogActions } from "../components/CatalogGrid";
 import type { CatalogCategory, Product, View } from "../config/types";
-import type {
-  AdminCategoryRow,
-  CatalogRow,
-} from "../features/products/catalogApi";
+import type { AdminCategoryRow, CatalogRow } from "../features/products/catalogApi";
 
 interface CategoriesScreenProps extends CatalogActions {
   categories: CatalogCategory[];

@@ -1,15 +1,9 @@
 import { OptionGroupsEditor } from "../components/OptionGroupsEditor";
 import { validateGroups } from "../features/products/options";
 import { AppSelect } from "../components/AppSelect";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import {
-  deleteCatalogCategory,
-  saveCatalogCategory,
-  saveProduct,
-  type AdminCategoryRow,
-  type CatalogRow,
-} from "../features/products/catalogApi";
+import { deleteCatalogCategory, saveCatalogCategory, saveProduct, type AdminCategoryRow, type CatalogRow } from "../features/products/catalogApi";
 import { moveCatalogItem } from "../features/products/catalogFields";
 
 export const catalogPrimary = "ui-primary";

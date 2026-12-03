@@ -1,17 +1,8 @@
 import AccountForm from "./pages/AccountForm";
 import { AccountProvider } from "./features/account/AccountProvider";
 import { hasPurchaseOptions } from "./features/products/options";
-import { AnimatePresence, motion } from "framer-motion";
-import { Plus } from "lucide-react";
-import React, {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { AnimatePresence } from "framer-motion";
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ManagementNav } from "./components/ManagementNav";
 import { LiveEditingProvider } from "./features/platform/LiveEditing";
 import { storePath, useStore } from "./features/platform/StoreProvider";
@@ -19,19 +10,8 @@ import { useOperations } from "./features/platform/useOperations";
 
 import { useCart } from "./features/cart/useCart";
 import { readRecoveryCallback } from "./features/products/adminLink";
-import {
-  catalogEnabled,
-  getStorePresentation,
-  signOut,
-  toProduct,
-  type AdminCategoryRow,
-  type CatalogRow,
-  type CatalogSession,
-} from "./features/products/catalogApi";
-import {
-  defaultStorePresentation,
-  type StorePresentation,
-} from "./features/products/storePresentation";
+import { catalogEnabled, getStorePresentation, signOut, toProduct, type AdminCategoryRow, type CatalogRow, type CatalogSession } from "./features/products/catalogApi";
+import { defaultStorePresentation, type StorePresentation } from "./features/products/storePresentation";
 import { useAdminCatalog } from "./features/products/useAdminCatalog";
 import { useCatalog } from "./features/products/useCatalog";
 import { useFavorites } from "./features/products/useFavorites";
@@ -41,11 +21,7 @@ import { CartItem, Product, View } from "./config/types";
 
 import { CartScreen } from "./pages/CartScreen";
 import { exposesView, sandboxMode } from "./features/platform/exposure";
-import {
-  newCheckoutDraft,
-  readDraft,
-  storeDraft,
-} from "./features/checkout/draft";
+import { readDraft, storeDraft } from "./features/checkout/draft";
 import { CategoriesScreen } from "./pages/CategoriesScreen";
 import { HomeScreen } from "./pages/HomeScreen";
 import { ProductDetailScreen } from "./pages/ProductDetailScreen";
@@ -208,12 +184,9 @@ export default function App() {
   const [presentationError, setPresentationError] = useState(false);
   const [presentationAttempt, setPresentationAttempt] = useState(0);
   const {
-    installed,
-    canPrompt,
     appleMobile,
     showInstructions,
     closeInstructions,
-    install,
   } = useAppInstall();
 
   useEffect(() => {

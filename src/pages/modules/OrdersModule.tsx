@@ -4,25 +4,13 @@ import { earliestSlot } from "../../features/checkout/schedule";
 import { AppSelect } from "../../components/AppSelect";
 import { ChevronLeft, ChevronRight, MessageCircle, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-  ActionForm,
-  cents,
-  Empty,
-  Field,
-  Metrics,
-  number,
-  Panel,
-  text,
-} from "../../components/ModuleUI";
+import { ActionForm, cents, Empty, Field, Metrics, number, Panel, text } from "../../components/ModuleUI";
 import { formatEuros } from "../../features/checkout/order";
 import { downloadJson, today } from "../../features/platform/api";
 import { options, useStore } from "../../features/platform/StoreProvider";
 import type { Order, OrderPayload } from "../../features/platform/types";
 import { productionDemand } from "../../features/pricing/demand";
-import {
-  listPricingRecipes,
-  type PricingRow,
-} from "../../features/pricing/pricingApi";
+import { listPricingRecipes, type PricingRow } from "../../features/pricing/pricingApi";
 import type { ModuleProps } from "../OperationsScreen";
 const labels: Record<string, string> = {
   draft: "Orçamento",

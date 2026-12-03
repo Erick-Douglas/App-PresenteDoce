@@ -3,50 +3,13 @@ import { ReferenceSummary } from "../components/ReferenceSummary";
 import { PageHeader } from "../components/PageHeader";
 import { selectedSummary } from "../features/products/options";
 import { ProductCard, ProductCardImage } from "../components/ProductCard";
-import {
-  StoreRequestError,
-  type CatalogSession,
-} from "../features/products/catalogApi";
-import {
-  ArrowLeft,
-  CalendarDays,
-  Check,
-  MapPin,
-  Minus,
-  SquarePen,
-  Plus,
-  ShoppingBag,
-  Trash2,
-  ContactRound,
-  Wallet,
-} from "lucide-react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type Dispatch,
-  type FormEvent,
-  type SetStateAction,
-} from "react";
+import { StoreRequestError, type CatalogSession } from "../features/products/catalogApi";
+import { MapPin, Minus, SquarePen, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { CartItem, View } from "../config/types";
-import {
-  formatEuros,
-  orderSubtotal,
-  prepareOrder,
-} from "../features/checkout/order";
-import {
-  deliveryAddress,
-  storeDraft,
-  type CheckoutDraft,
-} from "../features/checkout/draft";
-import {
-  dateProblem,
-  earliestSlot,
-  slotProblem,
-  firstEligibleDate,
-  plusDays,
-} from "../features/checkout/schedule";
+import { formatEuros, orderSubtotal, prepareOrder } from "../features/checkout/order";
+import { deliveryAddress, storeDraft, type CheckoutDraft } from "../features/checkout/draft";
+import { dateProblem, earliestSlot, slotProblem, firstEligibleDate } from "../features/checkout/schedule";
 import { checkout, today } from "../features/platform/api";
 import { useStore } from "../features/platform/StoreProvider";
 import type { OrderPayload } from "../features/platform/types";

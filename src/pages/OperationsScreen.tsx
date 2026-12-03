@@ -11,11 +11,7 @@ import { sandboxMode } from "../features/platform/exposure";
 import { MvpOrderQueue } from "./modules/MvpOrderQueue";
 import { FinanceModule } from "./modules/FinanceModule";
 import { AgendaModule, OrdersModule } from "./modules/OrdersModule";
-import {
-  CustomersModule,
-  IngredientsModule,
-  InventoryModule,
-} from "./modules/RecordsModule";
+import { CustomersModule, IngredientsModule, InventoryModule } from "./modules/RecordsModule";
 import { StoreSettingsModule } from "./modules/StoreSettingsModule";
 export type ModuleProps = {
   data: Snapshot;

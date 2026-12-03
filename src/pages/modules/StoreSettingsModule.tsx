@@ -2,19 +2,9 @@ import { readableBrand } from "../../design-system/brand";
 import { AppSelect } from "../../components/AppSelect";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import {
-  ActionForm,
-  cents,
-  Field,
-  number,
-  Panel,
-  text,
-} from "../../components/ModuleUI";
+import { ActionForm, cents, Field, number, Panel, text } from "../../components/ModuleUI";
 import { options, useStore } from "../../features/platform/StoreProvider";
-import {
-  imageUrl,
-  uploadProductImage,
-} from "../../features/products/catalogApi";
+import { imageUrl, uploadProductImage } from "../../features/products/catalogApi";
 import type { ModuleProps } from "../OperationsScreen";
 type Option = { label: string; extra_cents: number };
 function OptionsEditor({
@@ -102,7 +92,6 @@ export function StoreSettingsModule({
   data,
   token,
   reload,
-  rows,
 }: ModuleProps) {
   const { reload: reloadStore } = useStore(),
     initial = data.settings.settings,
@@ -113,9 +102,6 @@ export function StoreSettingsModule({
     [gallery, setGallery] = useState(initial.gallery),
     [uploading, setUploading] = useState(false),
     [error, setError] = useState("");
-  const categories = Array.from(
-    new Map(rows.map((r) => [r.details.category, r.details.category])).values(),
-  );
   // Gallery associations use real category IDs, including empty categories.
   const [categoryRows, setCategoryRows] = useState<
     { id: string; name: string }[]

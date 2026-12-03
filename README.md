@@ -1,50 +1,68 @@
-# Presente Doce
+# Presente Doce · Piloto
 
-Plataforma de operação e vendas para confeitaria artesanal, com vitrine, encomendas pelo WhatsApp e gestão pelo celular. A Presente Doce é a loja piloto da evolução para Micro-SaaS vertical B2B.
+Web App/PWA de catálogo e encomendas para confeitaria artesanal. O visitante escolhe produtos e personalizações, seleciona os itens da sacola e envia uma solicitação estruturada para o WhatsApp. Gabriela gere a vitrine na mesma interface, por Live Mode autenticado.
 
-[Loja](https://presente-doce.vercel.app/) · [Changelog](CHANGELOG.md) · [PRD](docs/PRD.md) · [Implementação](docs/IMPLEMENTACAO.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Arquitetura](docs/ARQUITETURA.md) · [Testes](docs/TESTES.md) · [Segurança](docs/SEGURANCA.md)
+**Direção de 03/12/2026:** enxugar e estruturar este piloto; só depois duplicar para o Protótipo 01. Ainda não é um SaaS comercial lançado nem um aplicativo publicado nas lojas.
 
-React 19, TypeScript e Vite 6 no frontend; Vercel publica a build do GitHub. Supabase fornece Postgres, Auth, Storage e Edge Functions. A cópia local é o ambiente de desenvolvimento, sincronizado por commits com o repositório. React/Vite foi confirmado por Erick; não há migração para Next.js.
+[Aplicativo](https://presente-doce.vercel.app/) · [PRD: produto e etapas](docs/PRD.md) · [SRS: comportamento](docs/SRS.md) · [Arquitetura, segurança e operação](docs/ARCHITECTURE.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Changelog](CHANGELOG.md)
 
-## Etapa vigente · 21/11/2026
+## O que está disponível
 
-Erick vai definir todas as páginas no Figma e escrever a especificação funcional antes da retomada do desenvolvimento. A base publicada serve ao levantamento; o novo desenho ainda requer aprovação. Comece pelo [índice dos documentos](docs/README.md), [briefing Figma](docs/BRIEFING-FIGMA.md), [mapa de telas](docs/MAPA-DE-TELAS.md) e [modelo ERS/SRS](docs/SRS.md).
+- Vitrine, categorias, detalhes, grupos de escolha gratuitos/pagos e referências opcionais privadas.
+- Sacola por configuração, seleção parcial, quantidades e checkout direto ao WhatsApp.
+- Login da equipa, recuperação e Live Mode; edição de produtos, categorias, tópicos, ordenação e textos.
+- Fila mínima das solicitações enviadas. Encomenda recebida continua pendente de confirmação da confeitaria.
 
-## Operação
+Precificação completa, ingredientes/sub-receitas, agenda, financeiro, CRM, pronta entrega e configurações avançadas permanecem no código para evolução em sandbox. Assinaturas Stripe, onboarding comercial, cadastro público e distribuição Android/iOS não estão lançados. Estados e dependências estão no PRD; esconder um menu não substitui a autorização do servidor.
 
-Entre pelo menu com a conta habitual. A vitrine ganha edição de produtos e categorias. A operação atual é somente por encomenda, com 48 horas de antecedência e data/hora no checkout. Pronta entrega fica em standby, com dados preservados. Pré-visualizar como cliente oculta a gestão sem encerrar a sessão. Pelo menu e atalhos, acesse Visão geral, Encomendas, Agenda e produção, Financeiro, Clientes, Catálogo, Precificação, Pronta entrega, Ingredientes e Configurações.
+## Stack e arquivos
 
-Pedidos públicos são registrados e validados antes de abrir o WhatsApp; aguardam confirmação da loja. Orçamento não reserva até ser confirmado. Pagamento é registro separado. Taxa de entrega não definida aparece como valor a combinar.
+React 19 + TypeScript + Vite 6; PostgreSQL, Auth, Storage e Edge Functions do Supabase; GitHub e Vercel. Capacitor é a base de empacotamento futuro para Android/iOS. React/Vite foi mantido por decisão de Erick.
 
-Grupos de escolha são geridos na categoria ou personalizados por produto, com opções gratuitas/pagas e limites. [Funcionamento e critérios atuais](docs/GRUPOS-E-ENCOMENDAS.md).
+    src/
+      components/       Componentes compartilhados da vitrine e da gestão
+      design-system/    Tokens, tipografia, componentes e cabeçalho comum
+      features/         Conta, aparência, catálogo, sacola, checkout, plataforma e precificação
+      pages/            Telas; modules/ contém os módulos de gestão
+    api/store.ts        Entrada Vercel com limites e encaminhamento
+    server/             Gateway da entrada Vercel
+    supabase/
+      migrations/       Histórico aplicado; não apagar/reordenar
+      functions/        API com autorização e regras do servidor
+      config.jsonc      Configuração Auth declarativa; não se aplica sozinha
+    public/             Ativos públicos, fontes e manifesto PWA
+    resources/          Ícone-fonte do aplicativo nativo
+    android/ e ios/     Projetos nativos; bundles gerados ficam ignorados
+    scripts/            Verificações e sandbox local
+    tests/              Regressões de regra, banco, API e navegador
+    docs/               PRD, SRS, ARCHITECTURE e DESIGN_SYSTEM
 
-## Rotas
+Esta pasta é a cópia de desenvolvimento do mesmo código versionado no GitHub. node_modules, dist, credenciais locais e bundles nativos são gerados/ignorados; não são outros produtos ou repositórios para manter manualmente.
 
-| Rota | Uso |
-| --- | --- |
-| / | Loja piloto e entrada pelo menu |
-| /admin | Atalho de acesso/recuperação existente |
-| /precificacao | Precificação autenticada |
-| /lojas/slug | Vitrine e gestão isoladas por loja |
-| /criar-loja | Onboarding preparado; desativado até a etapa comercial |
+## Rodar e verificar
 
-## Desenvolvimento e publicação
+Requisitos: Node.js 24 e npm. Instalar dependências com npm ci. Copiar .env.example para .env.local e preencher somente URL/chave pública do projeto de desenvolvimento. Usar VITE_CATALOG_SOURCE=static para demonstração sem Supabase; os dados locais não substituem o catálogo hospedado.
 
-Node.js 24 e npm. Execute npm ci, npm run dev, npm run lint, npm test, npm run check:catalog e npm run build. Para navegador: npm run preview e, noutro terminal, node tests/admin-workflows.mjs, node tests/public-layout.mjs e node tests/buyer-admin-flows.mjs. Chrome/Playwright são necessários nos ensaios de UI; leia [TESTES](docs/TESTES.md).
+    npm run dev
+    npm run lint
+    npm run check:server
+    npm run check:docs
+    npm run check:catalog
+    npm test
+    npm run build
 
-Copie .env.example para o ambiente local ignorado. O browser recebe somente URL/chave publicável do Supabase. Nunca use service_role ou secrets em VITE_* ou no Git. As migrações em supabase/migrations devem ser aplicadas em ordem a um banco de teste antes do projeto de operação. Depois publique store-api com os arquivos Deno; ela faz autenticação própria e admite o checkout público.
+lint inclui identificadores não utilizados. check:docs verifica as fontes vigentes e links locais. A Vercel executa esses checks antes da build. Para ensaios isolados de navegador: npm run sandbox:mvp; veja como executar as jornadas na [arquitetura](docs/ARCHITECTURE.md#verificacao).
 
-A associação atual de gestão é store_members, com owner/manager e entitlement. catalog_admins foi preservada apenas como legado da migração. Não a use como fonte para conceder novos acessos. O cliente não pode promover seu papel.
+## Ambientes, publicação e recuperação
 
-A instalação PWA segue as permissões do navegador. As bases [Capacitor](docs/NATIVE.md) permitem continuar para Android/iOS, com build assinada e teste físico em etapa própria.
+Produção: repositório Erick-Douglas/App-PresenteDoce, Vercel app-presente-doce, domínio presente-doce.vercel.app e Supabase Presente Doce na região eu-west-1. O projeto Supabase atual é administrado pela integração Vercel Marketplace; isso trata provisionamento/cobrança e não define o isolamento das lojas.
 
-## Próxima etapa
+Partir do main, criar branch/PR, testar com dados fictícios isolados e conferir Preview antes de integrar. Testes públicos não enviam encomendas fictícias, fotos ou mensagens à operação. Preview é um destino de publicação e pode compartilhar serviços: confirmar o ambiente antes de escrever. Publicação, teste e aceite visual/operacional são registros distintos.
 
-Stripe Portugal/Europa confirmada, sem conta/preços configurados e sem cobrança ativa. WhatsApp/n8n ainda sem provedor. [Integrações](docs/INTEGRACOES.md). A importação da planilha antiga depende de conferir dados comerciais; nenhuma fórmula financeira foi substituída por suposição. [Precificação](docs/PRECIFICACAO.md).
+[Changelog](CHANGELOG.md) identifica a base anterior à limpeza e as entregas. Reverter pelo commit/deployment aprovado; alterações de banco têm recuperação própria. Nenhum segredo vai para VITE_*, Git, logs ou documentos. Manter migrações aplicadas e testes de isolamento/preços/idempotência.
 
-[Deploy e reversão](docs/DEPLOY.md) · [Roadmap e pendências](docs/ROADMAP.md) · [Referências](docs/REFERENCIAS-SAAS.md).
+## Documentação e continuidade
 
+Os quatro documentos em docs são a fonte vigente, sem instruções conflitantes por data. O changelog guarda a evolução; documentos substituídos continuam na [versão anterior à limpeza](https://github.com/Erick-Douglas/App-PresenteDoce/tree/d2c16161249aa9ee6b753265c0e1c2c57d811976/docs). Daily Log, regras da empresa e evidências privadas ficam fora do repositório, no diretório de gestão da Presente Doce.
 
-## Perfil e aparência
-
-O avatar fica à esquerda e o menu à direita. Em Perfil e aparência, escolha Claro, Escuro ou Sistema; a conta autenticada pode configurar sua fotografia. [Contrato e segurança](docs/PERFIL-E-APARENCIA.md).
+Para alterar interface, conferir primeiro o frame/regra aprovada e um componente no tamanho de referência. Para duplicar o piloto no futuro: definir nome, contas, ambientes, segredos próprios e dados de demonstração; nunca copiar usuários, pedidos ou credenciais de produção por padrão. Esta limpeza não cria o Protótipo 01.

@@ -1,10 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { BUSINESS_INFO } from "../../config/constants";
 import { setCurrency } from "../checkout/order";
 import { catalogConfigured, imageUrl, request } from "../products/catalogApi";

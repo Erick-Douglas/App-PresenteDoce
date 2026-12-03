@@ -1,4 +1,3 @@
-import { IMG_BOLO } from '../../config/constants';
 import { Product } from '../../config/types';
 
 

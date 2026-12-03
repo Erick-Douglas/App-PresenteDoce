@@ -1,10 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { PageHeader } from "./PageHeader";
 import { motion } from "framer-motion";
 import { RefreshCw } from "lucide-react";

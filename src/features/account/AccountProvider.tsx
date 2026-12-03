@@ -1,21 +1,8 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-  type FormEvent,
-} from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { UserRound, Camera, Moon, Sun, Monitor, RefreshCw } from "lucide-react";
 import { StoreDialog } from "../../components/StoreDialog";
 import { useAppearance } from "../appearance/AppearanceProvider";
-import {
-  getProfile,
-  saveProfile,
-  profileImage,
-  profileName,
-  type AccountProfile,
-} from "./profile";
+import { getProfile, saveProfile, profileImage, profileName, type AccountProfile } from "./profile";
 import { validateProductImage } from "../products/productImage";
 const Context = createContext<{
   user: AccountProfile | null;
