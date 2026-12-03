@@ -1,3 +1,4 @@
+import { TopHeader } from "./TopHeader";
 import { useStore } from "../features/platform/StoreProvider";
 import { imageUrl } from "../features/products/catalogApi";
 import { useEffect, useId, useRef, type ReactNode } from "react";
@@ -44,33 +45,52 @@ export function StoreDialog({
       data-variant={variant}
       className="store-dialog fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-y-contain rounded-t-3xl bg-porcelain text-on-surface shadow-2xl backdrop:bg-black/55 sm:inset-0 sm:m-auto sm:max-w-2xl sm:rounded-3xl"
     >
-      <div className="store-dialog-header sticky top-0 z-10 flex items-center justify-between gap-4 bg-primary px-5 py-2 text-on-primary sm:px-7">
-        <h2 id={titleId} className="type-module">
-          {title}
-        </h2>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Fechar"
-          className="store-icon-action"
-        >
-          {variant === "login" ? (
-            <ArrowLeft size={24} aria-hidden="true" />
-          ) : (
-            <X size={20} aria-hidden="true" />
-          )}
-        </button>
-        {variant === "login" && onMenu && (
+      {variant === "login" ? (
+        <TopHeader
+          variant="brand"
+          left={
+            <button
+              type="button"
+              onClick={dismiss}
+              aria-label="Fechar"
+              className="store-icon-action"
+            >
+              <ArrowLeft size={24} aria-hidden="true" />
+            </button>
+          }
+          center={
+            <h2 id={titleId} className="sr-only">
+              {title}
+            </h2>
+          }
+          right={
+            onMenu ? (
+              <button
+                type="button"
+                className="store-icon-action"
+                aria-label="Abrir menu"
+                onClick={onMenu}
+              >
+                <Menu size={24} strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="store-dialog-header sticky top-0 z-10 flex items-center justify-between gap-4 bg-primary px-5 py-2 text-on-primary sm:px-7">
+          <h2 id={titleId} className="type-module">
+            {title}
+          </h2>
           <button
             type="button"
+            onClick={dismiss}
+            aria-label="Fechar"
             className="store-icon-action"
-            aria-label="Abrir menu"
-            onClick={onMenu}
           >
-            <Menu size={24} strokeWidth={1.5} />
+            <X size={20} aria-hidden="true" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {variant === "login" && (
         <div className="login-brand">
           <img src={imageUrl(store.logo_url)} alt={store.name} width={220} />

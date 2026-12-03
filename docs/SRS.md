@@ -1,5 +1,7 @@
 # Especificação de Requisitos de Software — ERS/SRS
 
+**Atualização vigente ·03/12/2026:** [fechamento e precedência das decisões de28/29nov e03dez](CABECALHO-E-FECHAMENTO-0312.md). As decisões datadas mais recentes substituem os trechos históricos correspondentes abaixo.
+
 **Presente Doce · revisão do MVP de 26/11/2026 · Europe/Lisbon.**  
 **Direção e decisão:** Erick. **Validação operacional:** Gabriela.  
 **Estado:** requisitos de lançamento documentados a partir do briefing oficial. O aceite do recorte exige evidência de implementação, testes e resolução das questões abertas.
@@ -181,3 +183,8 @@ Erick confirmou que Tamanho define o preço absoluto e os outros grupos acrescen
 ### 29/11/2026 · Vitrine, tópicos e sacola seletiva
 
 Decisão de Erick: vitrine sem busca e sem scrollbar de categorias; tópicos com medidas 8/8/4/8 px e preços sem +. Seleção por configuração na sacola, subtotal/checkout somente dos marcados, linhas exibindo preço × quantidade e preservação dos não comprados. Frame compartilhado, rodapé fixo e data/hora contidos. Nakedcake corrigido para preço por tamanho, e primeiro grupo novo começa como base. [Contrato e critérios](VITRINE-E-SACOLA-2911.md).
+
+
+### 03/12/2026 · Cabeçalho comum e fechamento
+
+Decisão de Erick: todas as páginas usam TopHeader (PageHeader nas internas e AdminPage na gestão), com8px nas laterais/topo/base, linha48px e controles44px; total64px mais safe-area. Home/Login conservam variante de marca. A superfície administrativa desktop começa após o menu lateral; Login mede a superfície do diálogo. Sacola/checkout não limitam mais o cabeçalho pela largura dos cards. Rolagem normal e foco inicial da finalização preservados. [Contrato vigente, histórico consolidado, critérios e pendências](CABECALHO-E-FECHAMENTO-0312.md). Limpeza do repositório e novas features aguardam outro comando. Aceite da liderança separado do fechamento da execução.

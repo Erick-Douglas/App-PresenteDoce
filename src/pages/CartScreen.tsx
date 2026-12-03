@@ -178,9 +178,7 @@ export function CartScreen({
   );
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const heading = document.querySelector<HTMLElement>(
-        ".checkout-page .page-toolbar h1",
-      );
+      const heading = document.querySelector<HTMLElement>(".page-toolbar h1");
       heading?.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: "instant" });
     });
@@ -433,464 +431,477 @@ export function CartScreen({
     window.location.assign(url.href);
   }
   return (
-    <section className="page-width checkout-page" data-phase={phase}>
+    <>
       <PageHeader
         title={phase === "bag" ? "Carrinho" : "Finalizar pedido"}
         backLabel={phase === "bag" ? "Voltar ao catálogo" : "Voltar à sacola"}
         onBack={() => (phase === "bag" ? onNavigate("home") : setPhase("bag"))}
         onMenu={onOpenMenu}
       />
-      {!allCart.length ? (
-        <div className="module-panel">
-          <ShoppingBag size={24} />
-          <h2 className="type-section">O carrinho está vazio.</h2>
-          <p className="text-sm text-muted">
-            Escolha algo especial na nossa vitrine.
-          </p>
-          <div className="form-actions">
-            <button
-              type="button"
-              className="ui-primary"
-              onClick={() => onNavigate("home")}
-            >
-              Ver catálogo
-            </button>
+      <section className="page-width checkout-page" data-phase={phase}>
+        {!allCart.length ? (
+          <div className="module-panel">
+            <ShoppingBag size={24} />
+            <h2 className="type-section">O carrinho está vazio.</h2>
+            <p className="text-sm text-muted">
+              Escolha algo especial na nossa vitrine.
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="ui-primary"
+                onClick={() => onNavigate("home")}
+              >
+                Ver catálogo
+              </button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <form onSubmit={submit} aria-busy={busy} className="checkout-layout">
-          <fieldset
-            disabled={busy || !!sent || !!draft.intent?.uncertain}
-            className="checkout-fields"
-          >
-            <section className="checkout-card">
-              <h2 className="checkout-title checkout-products-title">
-                <span className="checkout-title-icon">
-                  <ShoppingBag size={20} aria-hidden="true" />
-                </span>
-                <span>Os seus produtos</span>
-                <span className="checkout-item-count">
-                  {displayedItems.reduce((n, i) => n + i.quantity, 0)}{" "}
-                  {displayedItems.reduce((n, i) => n + i.quantity, 0) === 1
-                    ? "item"
-                    : "itens"}
-                </span>
-              </h2>
-              {phase === "bag" && (
-                <label className="bag-select-all">
-                  <input
-                    ref={selectAllInput}
-                    type="checkbox"
-                    checked={cart.length === allCart.length}
-                    onChange={(event) =>
-                      onSelectAll(event.currentTarget.checked)
-                    }
-                  />
-                  Selecionar todos
-                  <span>
-                    {cart.length} de {allCart.length}
+        ) : (
+          <form onSubmit={submit} aria-busy={busy} className="checkout-layout">
+            <fieldset
+              disabled={busy || !!sent || !!draft.intent?.uncertain}
+              className="checkout-fields"
+            >
+              <section className="checkout-card">
+                <h2 className="checkout-title checkout-products-title">
+                  <span className="checkout-title-icon">
+                    <ShoppingBag size={20} aria-hidden="true" />
                   </span>
-                </label>
-              )}
-              <ul className="checkout-items">
-                {displayedItems.map((item, index) => (
-                  <li
-                    key={item.cartId}
-                    aria-label={"Item " + (index + 1) + " · " + item.name}
-                  >
-                    <ProductCard variant={phase === "bag" ? "bag" : "checkout"}>
-                      {item.image && (
-                        <span className="checkout-thumb">
-                          <ProductCardImage src={item.image} />
-                        </span>
-                      )}
-                      <div className="checkout-item-info">
-                        <div className="checkout-item-heading">
-                          {phase === "bag" && (
-                            <input
-                              type="checkbox"
-                              aria-label={
-                                "Selecionar item " +
-                                (index + 1) +
-                                " · " +
-                                item.name
-                              }
-                              checked={item.checkoutSelected !== false}
-                              onChange={(event) =>
-                                onSelectItem(
-                                  item.cartId,
-                                  event.currentTarget.checked,
-                                )
-                              }
-                            />
-                          )}
-                          <h3 className="type-item">{item.name}</h3>
-                        </div>
-                        <p className="checkout-line-total">
-                          {formatEuros(orderSubtotal([item]))}
-                        </p>
-                        <p className="checkout-item-options">
-                          {[
-                            item.variant || item.tamanho,
-                            item.massa,
-                            item.recheio1,
-                            item.recheio2 !== item.recheio1
-                              ? item.recheio2
-                              : "",
-                            item.selectedFlavors?.join(", "),
-                            item.tema,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                        {phase === "bag" ? (
-                          <p className="checkout-item-options">
-                            {selectedSummary(
-                              item.optionGroups ?? [],
-                              item.selections ?? {},
-                            )
-                              .flatMap((g) => g.options.map((o) => o.label))
-                              .join(" · ")}
-                          </p>
-                        ) : (
-                          selectedSummary(
-                            item.optionGroups ?? [],
-                            item.selections ?? {},
-                          ).map((g) => (
-                            <p className="checkout-item-options" key={g.title}>
-                              {g.title}:{" "}
-                              {g.options.map((o) => o.label).join(", ")}
-                            </p>
-                          ))
-                        )}
-                        {item.references && (
-                          <ReferenceSummary value={item.references} />
-                        )}
-                      </div>
-                      <div className="checkout-item-actions">
-                        {phase === "bag" ? (
-                          <>
-                            <div className="checkout-line-tools">
-                              <button
-                                type="button"
-                                className="ui-icon-action"
-                                aria-label={"Editar " + item.name}
-                                onClick={() => onEditItem(item)}
-                              >
-                                <SquarePen size={22} />
-                              </button>
-                              <button
-                                type="button"
-                                className="ui-icon-action"
-                                data-destructive="true"
-                                aria-label={"Remover " + item.name}
-                                onClick={() => onUpdateQuantity(item.cartId, 0)}
-                              >
-                                <Trash2 size={22} />
-                              </button>
-                            </div>
-                            <div
-                              className="quantity-control"
-                              role="group"
-                              aria-label={"Quantidade de " + item.name}
-                            >
-                              <button
-                                type="button"
-                                aria-label={"Diminuir " + item.name}
-                                className="ui-icon-action"
-                                onClick={() =>
-                                  onUpdateQuantity(
-                                    item.cartId,
-                                    item.quantity - 1,
-                                  )
-                                }
-                              >
-                                <Minus size={14} />
-                              </button>
-                              <span>{item.quantity}</span>
-                              <button
-                                type="button"
-                                aria-label={"Aumentar " + item.name}
-                                className="ui-icon-action"
-                                onClick={() =>
-                                  onUpdateQuantity(
-                                    item.cartId,
-                                    item.quantity + 1,
-                                  )
-                                }
-                              >
-                                <Plus size={14} />
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <span className="checkout-review-quantity">
-                            {item.quantity}x
+                  <span>Os seus produtos</span>
+                  <span className="checkout-item-count">
+                    {displayedItems.reduce((n, i) => n + i.quantity, 0)}{" "}
+                    {displayedItems.reduce((n, i) => n + i.quantity, 0) === 1
+                      ? "item"
+                      : "itens"}
+                  </span>
+                </h2>
+                {phase === "bag" && (
+                  <label className="bag-select-all">
+                    <input
+                      ref={selectAllInput}
+                      type="checkbox"
+                      checked={cart.length === allCart.length}
+                      onChange={(event) =>
+                        onSelectAll(event.currentTarget.checked)
+                      }
+                    />
+                    Selecionar todos
+                    <span>
+                      {cart.length} de {allCart.length}
+                    </span>
+                  </label>
+                )}
+                <ul className="checkout-items">
+                  {displayedItems.map((item, index) => (
+                    <li
+                      key={item.cartId}
+                      aria-label={"Item " + (index + 1) + " · " + item.name}
+                    >
+                      <ProductCard
+                        variant={phase === "bag" ? "bag" : "checkout"}
+                      >
+                        {item.image && (
+                          <span className="checkout-thumb">
+                            <ProductCardImage src={item.image} />
                           </span>
                         )}
-                      </div>
-                    </ProductCard>
-                  </li>
-                ))}
-              </ul>
-              <div className="checkout-products-subtotal">
-                <span>Subtotal dos produtos</span>
-                <strong>{formatEuros(subtotal)}</strong>
-              </div>
-            </section>
-            {phase === "checkout" && !sent && (
-              <>
-                <section className="checkout-card fulfillment-card">
-                  <h2 className="checkout-title">Entrega ou recolha</h2>
-                  <div
-                    className="checkout-methods"
-                    role="group"
-                    aria-label="Como quer receber?"
-                  >
-                    <label data-selected={fulfillment === "pickup"}>
-                      <input
-                        type="radio"
-                        name="fulfillment"
-                        value="pickup"
-                        checked={fulfillment === "pickup"}
-                        onChange={() => update("fulfillment", "pickup")}
-                      />
-                      <MapPin size={19} />
-                      <span>Recolha</span>
-                    </label>
-                    {settings.delivery_enabled && (
-                      <label data-selected={fulfillment === "delivery"}>
+                        <div className="checkout-item-info">
+                          <div className="checkout-item-heading">
+                            {phase === "bag" && (
+                              <input
+                                type="checkbox"
+                                aria-label={
+                                  "Selecionar item " +
+                                  (index + 1) +
+                                  " · " +
+                                  item.name
+                                }
+                                checked={item.checkoutSelected !== false}
+                                onChange={(event) =>
+                                  onSelectItem(
+                                    item.cartId,
+                                    event.currentTarget.checked,
+                                  )
+                                }
+                              />
+                            )}
+                            <h3 className="type-item">{item.name}</h3>
+                          </div>
+                          <p className="checkout-line-total">
+                            {formatEuros(orderSubtotal([item]))}
+                          </p>
+                          <p className="checkout-item-options">
+                            {[
+                              item.variant || item.tamanho,
+                              item.massa,
+                              item.recheio1,
+                              item.recheio2 !== item.recheio1
+                                ? item.recheio2
+                                : "",
+                              item.selectedFlavors?.join(", "),
+                              item.tema,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          {phase === "bag" ? (
+                            <p className="checkout-item-options">
+                              {selectedSummary(
+                                item.optionGroups ?? [],
+                                item.selections ?? {},
+                              )
+                                .flatMap((g) => g.options.map((o) => o.label))
+                                .join(" · ")}
+                            </p>
+                          ) : (
+                            selectedSummary(
+                              item.optionGroups ?? [],
+                              item.selections ?? {},
+                            ).map((g) => (
+                              <p
+                                className="checkout-item-options"
+                                key={g.title}
+                              >
+                                {g.title}:{" "}
+                                {g.options.map((o) => o.label).join(", ")}
+                              </p>
+                            ))
+                          )}
+                          {item.references && (
+                            <ReferenceSummary value={item.references} />
+                          )}
+                        </div>
+                        <div className="checkout-item-actions">
+                          {phase === "bag" ? (
+                            <>
+                              <div className="checkout-line-tools">
+                                <button
+                                  type="button"
+                                  className="ui-icon-action"
+                                  aria-label={"Editar " + item.name}
+                                  onClick={() => onEditItem(item)}
+                                >
+                                  <SquarePen size={22} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ui-icon-action"
+                                  data-destructive="true"
+                                  aria-label={"Remover " + item.name}
+                                  onClick={() =>
+                                    onUpdateQuantity(item.cartId, 0)
+                                  }
+                                >
+                                  <Trash2 size={22} />
+                                </button>
+                              </div>
+                              <div
+                                className="quantity-control"
+                                role="group"
+                                aria-label={"Quantidade de " + item.name}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={"Diminuir " + item.name}
+                                  className="ui-icon-action"
+                                  onClick={() =>
+                                    onUpdateQuantity(
+                                      item.cartId,
+                                      item.quantity - 1,
+                                    )
+                                  }
+                                >
+                                  <Minus size={14} />
+                                </button>
+                                <span>{item.quantity}</span>
+                                <button
+                                  type="button"
+                                  aria-label={"Aumentar " + item.name}
+                                  className="ui-icon-action"
+                                  onClick={() =>
+                                    onUpdateQuantity(
+                                      item.cartId,
+                                      item.quantity + 1,
+                                    )
+                                  }
+                                >
+                                  <Plus size={14} />
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="checkout-review-quantity">
+                              {item.quantity}x
+                            </span>
+                          )}
+                        </div>
+                      </ProductCard>
+                    </li>
+                  ))}
+                </ul>
+                <div className="checkout-products-subtotal">
+                  <span>Subtotal dos produtos</span>
+                  <strong>{formatEuros(subtotal)}</strong>
+                </div>
+              </section>
+              {phase === "checkout" && !sent && (
+                <>
+                  <section className="checkout-card fulfillment-card">
+                    <h2 className="checkout-title">Entrega ou recolha</h2>
+                    <div
+                      className="checkout-methods"
+                      role="group"
+                      aria-label="Como quer receber?"
+                    >
+                      <label data-selected={fulfillment === "pickup"}>
                         <input
                           type="radio"
                           name="fulfillment"
-                          value="delivery"
-                          checked={fulfillment === "delivery"}
-                          onChange={() => update("fulfillment", "delivery")}
+                          value="pickup"
+                          checked={fulfillment === "pickup"}
+                          onChange={() => update("fulfillment", "pickup")}
                         />
-                        <ShoppingBag size={19} />
-                        <span>Entrega</span>
+                        <MapPin size={19} />
+                        <span>Recolha</span>
                       </label>
-                    )}
-                  </div>
-                  {fulfillment === "pickup" ? (
-                    <div className="pickup-address">
-                      <span>Local de recolha</span>
-                      <address>
-                        {settings.address ||
-                          "Confirme o local de recolha com a confeitaria."}
-                      </address>
-                    </div>
-                  ) : (
-                    <div className="module-form-grid mt-4">
-                      {input("street", "Rua ou avenida", {
-                        required: true,
-                        maxLength: 180,
-                        autoComplete: "address-line1",
-                      })}
-                      {input("door", "Número, andar ou porta", {
-                        required: true,
-                        maxLength: 50,
-                        autoComplete: "address-line2",
-                      })}
-                      {input("postalCode", "Código postal", {
-                        required: true,
-                        maxLength: 20,
-                        autoComplete: "postal-code",
-                        placeholder: "0000-000",
-                      })}
-                      {input("city", "Localidade", {
-                        required: true,
-                        maxLength: 80,
-                        autoComplete: "address-level2",
-                      })}
-                      {input(
-                        "complement",
-                        "Referência para a entrega (opcional)",
-                        { maxLength: 100 },
+                      {settings.delivery_enabled && (
+                        <label data-selected={fulfillment === "delivery"}>
+                          <input
+                            type="radio"
+                            name="fulfillment"
+                            value="delivery"
+                            checked={fulfillment === "delivery"}
+                            onChange={() => update("fulfillment", "delivery")}
+                          />
+                          <ShoppingBag size={19} />
+                          <span>Entrega</span>
+                        </label>
                       )}
                     </div>
-                  )}
-                </section>
-                <section className="checkout-card schedule-card">
-                  <h2 className="checkout-title">
-                    {fulfillment === "pickup"
-                      ? "Quando quer recolher?"
-                      : "Quando quer receber?"}
-                  </h2>
-                  <div className="checkout-schedule-fields">
-                    <label className="module-field">
-                      Data pretendida
-                      <input
-                        name="date"
-                        type="date"
-                        required
-                        min={minimum}
-                        max={hasReady ? currentDay : undefined}
-                        value={date}
-                        onChange={(e) => update("date", e.target.value)}
-                        className="ui-field"
-                        aria-invalid={!!dateError}
-                      />
-                    </label>
-                    <label className="module-field">
-                      Horário pretendido
-                      <input
-                        name="time"
-                        type="time"
-                        required
-                        step={60}
-                        min={date === earliest.date ? earliest.time : undefined}
-                        value={time}
-                        onChange={(e) => update("time", e.target.value)}
-                        className="ui-field"
-                      />
-                    </label>
+                    {fulfillment === "pickup" ? (
+                      <div className="pickup-address">
+                        <span>Local de recolha</span>
+                        <address>
+                          {settings.address ||
+                            "Confirme o local de recolha com a confeitaria."}
+                        </address>
+                      </div>
+                    ) : (
+                      <div className="module-form-grid mt-4">
+                        {input("street", "Rua ou avenida", {
+                          required: true,
+                          maxLength: 180,
+                          autoComplete: "address-line1",
+                        })}
+                        {input("door", "Número, andar ou porta", {
+                          required: true,
+                          maxLength: 50,
+                          autoComplete: "address-line2",
+                        })}
+                        {input("postalCode", "Código postal", {
+                          required: true,
+                          maxLength: 20,
+                          autoComplete: "postal-code",
+                          placeholder: "0000-000",
+                        })}
+                        {input("city", "Localidade", {
+                          required: true,
+                          maxLength: 80,
+                          autoComplete: "address-level2",
+                        })}
+                        {input(
+                          "complement",
+                          "Referência para a entrega (opcional)",
+                          { maxLength: 100 },
+                        )}
+                      </div>
+                    )}
+                  </section>
+                  <section className="checkout-card schedule-card">
+                    <h2 className="checkout-title">
+                      {fulfillment === "pickup"
+                        ? "Quando quer recolher?"
+                        : "Quando quer receber?"}
+                    </h2>
+                    <div className="checkout-schedule-fields">
+                      <label className="module-field">
+                        Data pretendida
+                        <input
+                          name="date"
+                          type="date"
+                          required
+                          min={minimum}
+                          max={hasReady ? currentDay : undefined}
+                          value={date}
+                          onChange={(e) => update("date", e.target.value)}
+                          className="ui-field"
+                          aria-invalid={!!dateError}
+                        />
+                      </label>
+                      <label className="module-field">
+                        Horário pretendido
+                        <input
+                          name="time"
+                          type="time"
+                          required
+                          step={60}
+                          min={
+                            date === earliest.date ? earliest.time : undefined
+                          }
+                          value={time}
+                          onChange={(e) => update("time", e.target.value)}
+                          className="ui-field"
+                        />
+                      </label>
+                    </div>
+                    {dateError && (
+                      <p role="alert" className="module-error">
+                        {dateError}
+                      </p>
+                    )}
+                  </section>
+                  <section className="checkout-card">
+                    <h2 className="checkout-title">Os seus dados</h2>
+                    <div className="module-form-grid">
+                      {input("name", "Nome", {
+                        required: true,
+                        maxLength: 100,
+                        autoComplete: "name",
+                      })}
+                      {input("phone", "WhatsApp", {
+                        required: true,
+                        type: "tel",
+                        maxLength: 30,
+                        autoComplete: "tel",
+                      })}
+                    </div>
+                  </section>
+                  <section className="checkout-card payment-card">
+                    <h2 className="checkout-title">Forma de pagamento</h2>
+                    <div
+                      className="checkout-methods payment-methods"
+                      role="group"
+                      aria-label="Forma de pagamento"
+                    >
+                      {(
+                        [
+                          ["mbway", "MB WAY"],
+                          ["wise", "Wise"],
+                          ["cash", "Dinheiro"],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <label
+                          key={value}
+                          data-selected={draft.payment === value}
+                        >
+                          <input
+                            type="radio"
+                            name="payment"
+                            value={value}
+                            checked={draft.payment === value}
+                            onChange={() => update("payment", value)}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {draft.payment === "cash" &&
+                      input("changeFor", "Troco para (opcional)", {
+                        inputMode: "decimal",
+                        maxLength: 12,
+                      })}
+                  </section>
+                </>
+              )}
+            </fieldset>
+            <aside className="checkout-summary">
+              {phase === "bag" && (
+                <footer className="bag-total-bar">
+                  <div>
+                    <span>Subtotal selecionado</span>
+                    <strong>{formatEuros(subtotal)}</strong>
                   </div>
-                  {dateError && (
+                  <button
+                    type="button"
+                    className="ui-primary"
+                    disabled={!cart.length || busy}
+                    onClick={() => setPhase("checkout")}
+                  >
+                    Finalizar compra
+                  </button>
+                  {!cart.length && (
+                    <p role="status" className="bag-selection-hint">
+                      Selecione pelo menos um produto.
+                    </p>
+                  )}
+                </footer>
+              )}
+              {phase === "checkout" && (
+                <section className="checkout-card">
+                  <h2 className="checkout-title">Resumo da encomenda</h2>
+                  <dl className="checkout-totals">
+                    <div>
+                      <dt>Subtotal dos produtos</dt>
+                      <dd>{formatEuros(subtotal)}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        {includesDelivery ? "Taxa de entrega" : "Recolha"}
+                      </dt>
+                      <dd>
+                        {fee === null
+                          ? "A combinar"
+                          : fee === 0
+                            ? "Sem custo"
+                            : formatEuros(fee / 100)}
+                      </dd>
+                    </div>
+                    <div className="checkout-total">
+                      <dt>{fee === null ? "Subtotal" : "Total"}</dt>
+                      <dd>{formatEuros(subtotal + (fee || 0) / 100)}</dd>
+                    </div>
+                  </dl>
+                  {fee === null && (
+                    <p className="text-xs text-muted">
+                      Taxa de entrega e total final a confirmar no WhatsApp.
+                    </p>
+                  )}
+                  {
+                    <button
+                      className="ui-primary checkout-finalize-button"
+                      type="submit"
+                      disabled={busy}
+                    >
+                      {busy
+                        ? "A registar pedido…"
+                        : draft.intent?.uncertain
+                          ? "Recuperar referência"
+                          : "Finalizar pedido"}
+                    </button>
+                  }
+                  {draft.intent?.uncertain && !busy && (
+                    <p className="text-sm text-muted">
+                      A confirmação da gravação ficou pendente. Use Recuperar
+                      referência para repetir a mesma tentativa.
+                    </p>
+                  )}
+                  {error && (
                     <p role="alert" className="module-error">
-                      {dateError}
+                      {error}
+                    </p>
+                  )}
+                  {sent && (
+                    <p role="status" className="checkout-handoff-status">
+                      Pedido #{sent.order.reference} registado.
+                      {redirecting ? " A encaminhar para o WhatsApp…" : ""}
                     </p>
                   )}
                 </section>
-                <section className="checkout-card">
-                  <h2 className="checkout-title">Os seus dados</h2>
-                  <div className="module-form-grid">
-                    {input("name", "Nome", {
-                      required: true,
-                      maxLength: 100,
-                      autoComplete: "name",
-                    })}
-                    {input("phone", "WhatsApp", {
-                      required: true,
-                      type: "tel",
-                      maxLength: 30,
-                      autoComplete: "tel",
-                    })}
-                  </div>
-                </section>
-                <section className="checkout-card payment-card">
-                  <h2 className="checkout-title">Forma de pagamento</h2>
-                  <div
-                    className="checkout-methods payment-methods"
-                    role="group"
-                    aria-label="Forma de pagamento"
-                  >
-                    {(
-                      [
-                        ["mbway", "MB WAY"],
-                        ["wise", "Wise"],
-                        ["cash", "Dinheiro"],
-                      ] as const
-                    ).map(([value, label]) => (
-                      <label
-                        key={value}
-                        data-selected={draft.payment === value}
-                      >
-                        <input
-                          type="radio"
-                          name="payment"
-                          value={value}
-                          checked={draft.payment === value}
-                          onChange={() => update("payment", value)}
-                        />
-                        <span>{label}</span>
-                      </label>
-                    ))}
-                  </div>
-                  {draft.payment === "cash" &&
-                    input("changeFor", "Troco para (opcional)", {
-                      inputMode: "decimal",
-                      maxLength: 12,
-                    })}
-                </section>
-              </>
-            )}
-          </fieldset>
-          <aside className="checkout-summary">
-            {phase === "bag" && (
-              <footer className="bag-total-bar">
-                <div>
-                  <span>Subtotal selecionado</span>
-                  <strong>{formatEuros(subtotal)}</strong>
-                </div>
-                <button
-                  type="button"
-                  className="ui-primary"
-                  disabled={!cart.length || busy}
-                  onClick={() => setPhase("checkout")}
-                >
-                  Finalizar compra
-                </button>
-                {!cart.length && (
-                  <p role="status" className="bag-selection-hint">
-                    Selecione pelo menos um produto.
-                  </p>
-                )}
-              </footer>
-            )}
-            {phase === "checkout" && (
-              <section className="checkout-card">
-                <h2 className="checkout-title">Resumo da encomenda</h2>
-                <dl className="checkout-totals">
-                  <div>
-                    <dt>Subtotal dos produtos</dt>
-                    <dd>{formatEuros(subtotal)}</dd>
-                  </div>
-                  <div>
-                    <dt>{includesDelivery ? "Taxa de entrega" : "Recolha"}</dt>
-                    <dd>
-                      {fee === null
-                        ? "A combinar"
-                        : fee === 0
-                          ? "Sem custo"
-                          : formatEuros(fee / 100)}
-                    </dd>
-                  </div>
-                  <div className="checkout-total">
-                    <dt>{fee === null ? "Subtotal" : "Total"}</dt>
-                    <dd>{formatEuros(subtotal + (fee || 0) / 100)}</dd>
-                  </div>
-                </dl>
-                {fee === null && (
-                  <p className="text-xs text-muted">
-                    Taxa de entrega e total final a confirmar no WhatsApp.
-                  </p>
-                )}
-                {
-                  <button
-                    className="ui-primary checkout-finalize-button"
-                    type="submit"
-                    disabled={busy}
-                  >
-                    {busy
-                      ? "A registar pedido…"
-                      : draft.intent?.uncertain
-                        ? "Recuperar referência"
-                        : "Finalizar pedido"}
-                  </button>
-                }
-                {draft.intent?.uncertain && !busy && (
-                  <p className="text-sm text-muted">
-                    A confirmação da gravação ficou pendente. Use Recuperar
-                    referência para repetir a mesma tentativa.
-                  </p>
-                )}
-                {error && (
-                  <p role="alert" className="module-error">
-                    {error}
-                  </p>
-                )}
-                {sent && (
-                  <p role="status" className="checkout-handoff-status">
-                    Pedido #{sent.order.reference} registado.
-                    {redirecting ? " A encaminhar para o WhatsApp…" : ""}
-                  </p>
-                )}
-              </section>
-            )}
-          </aside>
-        </form>
-      )}
-    </section>
+              )}
+            </aside>
+          </form>
+        )}
+      </section>
+    </>
   );
 }

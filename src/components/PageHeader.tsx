@@ -1,4 +1,5 @@
 import { ArrowLeft, Menu } from "lucide-react";
+import { TopHeader } from "./TopHeader";
 export function PageHeader({
   title,
   onBack,
@@ -11,28 +12,31 @@ export function PageHeader({
   backLabel?: string;
 }) {
   return (
-    <header className="page-toolbar">
-      <button
-        type="button"
-        className="page-toolbar-action"
-        aria-label={backLabel}
-        onClick={onBack}
-      >
-        <ArrowLeft size={24} aria-hidden="true" />
-      </button>
-      <h1 tabIndex={-1}>{title}</h1>
-      {onMenu ? (
+    <TopHeader
+      className="page-toolbar"
+      left={
         <button
           type="button"
           className="page-toolbar-action"
-          aria-label="Abrir menu"
-          onClick={onMenu}
+          aria-label={backLabel}
+          onClick={onBack}
         >
-          <Menu size={24} strokeWidth={1.5} aria-hidden="true" />
+          <ArrowLeft size={24} aria-hidden="true" />
         </button>
-      ) : (
-        <span aria-hidden="true" />
-      )}
-    </header>
+      }
+      center={<h1 tabIndex={-1}>{title}</h1>}
+      right={
+        onMenu ? (
+          <button
+            type="button"
+            className="page-toolbar-action"
+            aria-label="Abrir menu"
+            onClick={onMenu}
+          >
+            <Menu size={24} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        ) : undefined
+      }
+    />
   );
 }
