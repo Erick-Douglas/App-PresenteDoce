@@ -8,8 +8,6 @@
   ],
   "compilerOptions": {
     "target": "ES2022",
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
     "module": "ESNext",
     "lib": [
       "ES2022",
@@ -35,6 +33,8 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": false,
-    "noImplicitAny": false
+    "noImplicitAny": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   }
 }

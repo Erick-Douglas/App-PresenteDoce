@@ -1,12 +1,7 @@
 import { buyerSignupEnabled } from "../features/account/signup";
 import { useState, type FormEvent } from "react";
 import { AuthChallenge, challengeSiteKey } from "../components/AuthChallenge";
-import {
-  createBuyerAccount,
-  resendSignupCode,
-  verifyEmailCode,
-  type CatalogSession,
-} from "../features/products/catalogApi";
+import { createBuyerAccount, resendSignupCode, verifyEmailCode, type CatalogSession } from "../features/products/catalogApi";
 import { AuthRateLimitError } from "../features/products/authRateLimit";
 import type { CheckoutDraft } from "../features/checkout/draft";
 

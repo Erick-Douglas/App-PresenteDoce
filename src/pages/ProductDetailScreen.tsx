@@ -4,13 +4,7 @@ import { ReferenceSummary } from "../components/ReferenceSummary";
 import { ReferenceStep } from "../components/ReferenceStep";
 import type { OrderReferences } from "../config/types";
 import { ProductChoices } from "../components/ProductChoices";
-import {
-  configuredPrice,
-  defaultPriceSelections,
-  legacyGroups,
-  selectionProblem,
-  type Selections,
-} from "../features/products/options";
+import { configuredPrice, defaultPriceSelections, legacyGroups, selectionProblem, type Selections } from "../features/products/options";
 import { motion } from "framer-motion";
 import { CheckCircle2, Minus, Plus } from "lucide-react";
 import React, { useMemo, useState } from "react";
@@ -18,12 +12,8 @@ import { ProductEditButton } from "../components/ProductEditButton";
 import { THEMED_CAKE_SIZES } from "../config/constants";
 import { CartItem, Product, View } from "../config/types";
 import { formatEuros } from "../features/checkout/order";
-import {
-  options as cakeOptions,
-  stockFor,
-  useStore,
-} from "../features/platform/StoreProvider";
-import { imageUrl } from "../features/products/catalogApi";
+import { options as cakeOptions, stockFor, useStore } from "../features/platform/StoreProvider";
+
 import { productOrderMode } from "../features/products/catalogFields";
 
 interface ProductDetailScreenProps {
@@ -83,18 +73,12 @@ interface ProductDetailScreenProps {
 
 export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   product,
-  cart,
   onAddToCart,
   onUpdateCartItem,
   editingItem,
-  onStartAnother,
-  onToggleFavorite,
-  favorites,
-  onNavigate,
   onBack,
   onOpenMenu,
   onEditProduct,
-  categoryId,
 }) => {
   const { settings, stock } = useStore();
   const hasGeneric = product.optionGroups !== undefined;
@@ -197,11 +181,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     label: v.label,
     extra: v.extra_cents / 100,
   }));
-  const [saleMode, setSaleMode] = useState<"ready" | "preorder">(
+  const [saleMode] = useState<"ready" | "preorder">(
     editingItem?.mode || product.saleModes?.[0] || "preorder",
   );
-  const [hero, setHero] = useState(product.image);
-  const gallery = settings.gallery.filter((g) => g.category_id === categoryId);
+  const [hero] = useState(product.image);
   const [quantity, setQuantity] = useState(editingItem?.quantity || 1);
   const [observations, setObservations] = useState(
     editingItem?.observations || "",
@@ -248,8 +231,6 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       );
     }
   }, [editingItem]);
-
-  const isSimples = product.simples === true;
   const orderMode = productOrderMode(product);
   const isConfiguravel = !hasGeneric && orderMode !== "simple";
   const hasBoxOptions = orderMode === "brigadeiros" || orderMode === "salgados";

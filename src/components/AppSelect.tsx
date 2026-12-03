@@ -1,13 +1,4 @@
-import {
-  Children,
-  isValidElement,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-  type SelectHTMLAttributes,
-} from "react";
+import { Children, isValidElement, useEffect, useId, useRef, useState, type ReactNode, type SelectHTMLAttributes } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
 type Props = SelectHTMLAttributes<HTMLSelectElement>;

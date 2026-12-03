@@ -4,13 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { formatEuros } from "../features/checkout/order";
 import type { Ingredient as ManagedIngredient } from "../features/platform/types";
 import { parseDecimal } from "../features/pricing/calculation";
-import {
-  applyProductPrice,
-  listPricingRecipes,
-  savePricingRecipe,
-  type PricingRecipe,
-  type PricingRow,
-} from "../features/pricing/pricingApi";
+import { applyProductPrice, listPricingRecipes, savePricingRecipe, type PricingRecipe, type PricingRow } from "../features/pricing/pricingApi";
 import { validatePricingRecipe } from "../features/pricing/recipe";
 import type { CatalogRow } from "../features/products/catalogApi";
 import { activeStoreId, pilotStoreId } from "../features/products/storeContext";

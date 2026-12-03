@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthRateLimitError } from './authRateLimit';
-import {
-  refreshCatalogSession,
-  signOut,
-  type CatalogSession,
-} from './catalogApi';
-import {
-  currentSessionStorageKey,
-  readCatalogSession,
-  writeCatalogSession,
-} from './catalogSession';
+import { refreshCatalogSession, signOut, type CatalogSession } from './catalogApi';
+import { currentSessionStorageKey, readCatalogSession, writeCatalogSession } from './catalogSession';
 
 let refreshInFlight: Promise<CatalogSession> | null = null;
 async function renew(saved: CatalogSession) {

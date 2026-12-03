@@ -1,18 +1,6 @@
 import { BUSINESS_INFO } from "../config/constants";
 import { useStore } from "../features/platform/StoreProvider";
-import {
-  Share2,
-  Eye,
-  FileText,
-  Home,
-  Info,
-  LayoutGrid,
-  LogIn,
-  LogOut,
-  Phone,
-  Plus,
-  X,
-} from "lucide-react";
+import { Share2, Eye, FileText, Home, Info, LayoutGrid, LogIn, LogOut, Phone, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { View } from "../config/types";
 import { exposesView } from "../features/platform/exposure";

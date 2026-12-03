@@ -1,92 +1,22 @@
 import { useAdminHeading } from "../components/AdminPage";
 import { OptionGroupsEditor } from "../components/OptionGroupsEditor";
-import {
-  legacyGroups,
-  validateGroups,
-  type OptionGroup,
-} from "../features/products/options";
+import { legacyGroups, validateGroups, type OptionGroup } from "../features/products/options";
 import { useStore } from "../features/platform/StoreProvider";
 import { AppSelect } from "../components/AppSelect";
 import { Plus } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
-import { THEMED_CAKE_SIZES } from "../config/constants";
-import type { Product, ProductOrderMode } from "../config/types";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+
+import type { Product } from "../config/types";
 import { currencySymbol, formatEuros } from "../features/checkout/order";
-import {
-  createCatalogCategory,
-  deleteProduct,
-  getCatalogProduct,
-  imageUrl,
-  saveProduct,
-  saveCatalogCategory,
-  uploadProductImage,
-  type AdminCategoryRow,
-  type CatalogRow,
-} from "../features/products/catalogApi";
-import {
-  formatCatalogPrice,
-  parseCatalogPrice,
-  productOrderMode,
-} from "../features/products/catalogFields";
+import { createCatalogCategory, deleteProduct, getCatalogProduct, imageUrl, saveProduct, uploadProductImage, type AdminCategoryRow, type CatalogRow } from "../features/products/catalogApi";
+import { formatCatalogPrice, parseCatalogPrice, productOrderMode } from "../features/products/catalogFields";
 import { validateProductImage } from "../features/products/productImage";
-import {
-  CategoryEditor,
-  categoryNameFrom,
-  type CategoryChange,
-} from "./CategoryEditor";
+import { CategoryEditor, categoryNameFrom, type CategoryChange } from "./CategoryEditor";
 
 const primary = "ui-primary";
 const secondary = "ui-secondary";
 const field = "ui-field";
-const chip =
-  "rounded-full border border-primary/15 px-3 py-1.5 text-sm text-primary";
-type Variant = { label: string; price: string; maxFlavors: string };
-const optionFields = new Map<
-  ProductOrderMode,
-  { title: string; label: string; example: string; add: string }
->([
-  [
-    "cake",
-    {
-      title: "Tamanhos do bolo",
-      label: "Tamanho",
-      example: "Pequeno (1,5 kg)",
-      add: "Adicionar tamanho",
-    },
-  ],
-  [
-    "brigadeiros",
-    {
-      title: "Tamanhos da caixa",
-      label: "Caixa",
-      example: "Caixa com 12",
-      add: "Adicionar caixa",
-    },
-  ],
-  [
-    "salgados",
-    {
-      title: "Quantidades disponíveis",
-      label: "Quantidade",
-      example: "25 unidades",
-      add: "Adicionar quantidade",
-    },
-  ],
-]);
-const parseList = (value: string) => [
-  ...new Set(
-    value
-      .split("\n")
-      .map((item) => item.trim())
-      .filter(Boolean),
-  ),
-];
+
 const topicKey = (value: string) => value.trim().toLocaleLowerCase("pt-PT");
 
 function productContent(details: CatalogRow["details"]) {
@@ -220,32 +150,6 @@ function ProductForm({
           }
         : {},
   );
-  const [variantDrafts, setVariantDrafts] = useState<Record<string, Variant[]>>(
-    () => {
-      if (!data) return {};
-      const savedOptions = data.variants ?? [];
-      const options: NonNullable<Product["variants"]> =
-        !savedOptions.length &&
-        productOrderMode(data) === "cake" &&
-        row?.published
-          ? THEMED_CAKE_SIZES
-          : savedOptions;
-      return {
-        [productOrderMode(data)]: options.map((option) => ({
-          label: option.label,
-          price: formatCatalogPrice(option.price),
-          maxFlavors:
-            option.maxFlavors == null ? "" : String(option.maxFlavors),
-        })),
-      };
-    },
-  );
-  const [flavorDrafts, setFlavorDrafts] = useState(
-    () =>
-      new Map(
-        data ? [[productOrderMode(data), data.flavors?.join("\n") ?? ""]] : [],
-      ),
-  );
   const [image, setImage] = useState(data?.image ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -262,16 +166,6 @@ function ProductForm({
   const mode = data
     ? productOrderMode(data)
     : (selectedCategory?.order_mode ?? "simple");
-  const optionFieldsForCategory = optionFields.get(mode);
-  const isThemedCake = mode === "cake";
-  const variants = optionFieldsForCategory ? (variantDrafts[mode] ?? []) : [];
-  const optionPrices = variants.map((option) =>
-    parseCatalogPrice(option.price),
-  );
-  const lowestPrice =
-    optionPrices.length && optionPrices.every((value) => value !== null)
-      ? Math.min(...optionPrices)
-      : null;
   const chosenTopics =
     selectedCategory?.topics.filter((topic) =>
       topicDrafts[categoryId]?.includes(topic.id),
@@ -411,18 +305,6 @@ function ProductForm({
     } finally {
       setBusy(false);
     }
-  }
-
-  function setVariants(next: Variant[]) {
-    setVariantDrafts((current) => ({ ...current, [mode]: next }));
-  }
-
-  function updateVariant(index: number, value: Partial<Variant>) {
-    setVariants(
-      variants.map((option, i) =>
-        i === index ? { ...option, ...value } : option,
-      ),
-    );
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

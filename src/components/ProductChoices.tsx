@@ -1,11 +1,6 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import {
-  selectedSummary,
-  selectionLimit,
-  type OptionGroup,
-  type Selections,
-} from "../features/products/options";
+import { selectedSummary, selectionLimit, type OptionGroup, type Selections } from "../features/products/options";
 import { formatEuros } from "../features/checkout/order";
 
 export function ProductChoices({

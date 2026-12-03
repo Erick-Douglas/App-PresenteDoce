@@ -1,16 +1,7 @@
 import { AppSelect } from "../../components/AppSelect";
 import { MessageCircle, Plus } from "lucide-react";
 import { useState } from "react";
-import {
-  ActionForm,
-  cents,
-  Empty,
-  Field,
-  Metrics,
-  number,
-  Panel,
-  text,
-} from "../../components/ModuleUI";
+import { ActionForm, cents, Empty, Field, Metrics, number, Panel, text } from "../../components/ModuleUI";
 import { formatEuros } from "../../features/checkout/order";
 import { useStore } from "../../features/platform/StoreProvider";
 import type { ModuleProps } from "../OperationsScreen";

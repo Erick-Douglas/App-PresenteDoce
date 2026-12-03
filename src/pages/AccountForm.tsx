@@ -7,16 +7,7 @@ import { AuthChallenge, challengeSiteKey } from "../components/AuthChallenge";
 import { ArrowRight, Eye, EyeOff, Mail, LockKeyhole } from "lucide-react";
 import type { RecoveryCallback } from "../features/products/adminLink";
 import { AuthRateLimitError } from "../features/products/authRateLimit";
-import {
-  catalogConfigured,
-  redeemManualRecoveryLink,
-  requestAdminRecovery,
-  setAdminPassword,
-  signIn,
-  signOut,
-  verifyEmailCode,
-  type CatalogSession,
-} from "../features/products/catalogApi";
+import { catalogConfigured, redeemManualRecoveryLink, requestAdminRecovery, setAdminPassword, signIn, signOut, verifyEmailCode, type CatalogSession } from "../features/products/catalogApi";
 
 const recoveryUrl = new URL("/admin?recuperar=1", window.location.origin).href;
 const directRecovery = import.meta.env.VITE_DIRECT_RECOVERY === "true";

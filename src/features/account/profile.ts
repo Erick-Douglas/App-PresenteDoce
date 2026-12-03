@@ -1,8 +1,4 @@
-import {
-  request,
-  prepareProductImage,
-  avatarImageUrl,
-} from "../products/catalogApi";
+import { request, prepareProductImage, avatarImageUrl } from "../products/catalogApi";
 export type AccountProfile = {
   id: string;
   email?: string;

@@ -3,11 +3,7 @@ import { Package } from "lucide-react";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { ActionForm, Field, number, text } from "../../components/ModuleUI";
 import type { Product } from "../../config/types";
-import {
-  getCatalogProduct,
-  saveProduct,
-  type CatalogRow,
-} from "../products/catalogApi";
+import { getCatalogProduct, saveProduct, type CatalogRow } from "../products/catalogApi";
 import { stockFor, useStore } from "./StoreProvider";
 const Context = createContext<{
   token: string;

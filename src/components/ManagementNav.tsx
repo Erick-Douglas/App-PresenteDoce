@@ -1,18 +1,5 @@
 import { useStore } from "../features/platform/StoreProvider";
-import {
-  Calculator,
-  CalendarDays,
-  ClipboardList,
-  Eye,
-  EyeOff,
-  LayoutDashboard,
-  MoreHorizontal,
-  Package,
-  Settings,
-  Store,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { Calculator, CalendarDays, ClipboardList, Eye, EyeOff, LayoutDashboard, Package, Settings, Store, Users, Wallet } from "lucide-react";
 import { exposesView } from "../features/platform/exposure";
 import type { View } from "../config/types";
 export const managementLinks: {
@@ -35,7 +22,6 @@ export const managementLinks: {
 export function ManagementNav({
   current,
   onNavigate,
-  onMenu,
   preview,
   onPreview,
 }: {

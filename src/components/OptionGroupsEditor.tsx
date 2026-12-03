@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type { OptionGroup } from "../features/products/options";
-import {
-  parseCatalogPrice,
-  formatCatalogPrice,
-} from "../features/products/catalogFields";
+import { parseCatalogPrice, formatCatalogPrice } from "../features/products/catalogFields";
 import { currencySymbol } from "../features/checkout/order";
 
 function ExtraPrice({
