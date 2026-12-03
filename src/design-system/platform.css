@@ -245,13 +245,6 @@
   .with-management .admin-page .store-masthead {
     border-radius: 0;
   }
-  .with-management .store-masthead header > div {
-    min-height: 4.5rem;
-    padding-top: 0.5rem;
-  }
-  .with-management .store-masthead header img {
-    width: 7rem;
-  }
   .with-management .home-search {
     max-width: 100%;
   }

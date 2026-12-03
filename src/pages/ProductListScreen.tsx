@@ -70,7 +70,7 @@ export function ProductListScreen({
       exit={{ opacity: 0 }}
       className="min-h-screen bg-porcelain pb-32"
     >
-      <header>
+      <div>
         <PageHeader
           title={title}
           onBack={() => onNavigate("home")}
@@ -107,7 +107,7 @@ export function ProductListScreen({
             })}
           </div>
         </div>
-      </header>
+      </div>
 
       <div className="mx-auto max-w-6xl space-y-4 px-4 pt-5 sm:px-6">
         {(currentCategory?.orderMode === "cake" ||

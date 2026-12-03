@@ -1,0 +1,71 @@
+/* Shared page navigation geometry. Change these tokens once for every screen. */
+.app-top-header {
+  --pd-header-gutter: 8px;
+  --pd-header-row: 48px;
+  --pd-header-control: 44px;
+  display: grid;
+  grid-template-columns: var(--pd-header-control) minmax(0, 1fr) var(
+      --pd-header-control
+    );
+  grid-template-rows: var(--pd-header-row);
+  align-items: center;
+  column-gap: var(--pd-header-gutter);
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: calc(var(--pd-header-gutter) + env(safe-area-inset-top, 0px))
+    max(var(--pd-header-gutter), env(safe-area-inset-right, 0px))
+    var(--pd-header-gutter)
+    max(var(--pd-header-gutter), env(safe-area-inset-left, 0px));
+  position: static;
+  color: var(--pd-color-ink);
+  background: var(--pd-color-surface);
+}
+.app-top-header[data-variant="brand"] {
+  color: var(--pd-color-on-strong);
+  background: transparent;
+}
+.top-header-start,
+.top-header-end {
+  display: grid;
+  place-items: center;
+  width: var(--pd-header-control);
+  min-width: 0;
+}
+.top-header-center {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  max-height: var(--pd-header-row);
+}
+.top-header-center > h1 {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.top-header-start > button,
+.top-header-end > button {
+  width: var(--pd-header-control);
+  height: var(--pd-header-control);
+  min-width: var(--pd-header-control);
+  min-height: var(--pd-header-control);
+  box-sizing: border-box;
+  margin: 0;
+}
+.top-header-brand {
+  display: block;
+  width: auto;
+  height: var(--pd-header-row);
+  max-width: 100%;
+  object-fit: contain;
+}
+/* Header owns the safe area; content widths and scroll stay independent. */
+.store-masthead {
+  padding-block-start: 0;
+}
+.checkout-page {
+  margin-top: 16px;
+  padding-top: 0;
+}

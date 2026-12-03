@@ -48,3 +48,8 @@ PRD: produto/escopo. Figma aprovado: composição visual. SRS aprovada: comporta
 O par departamental fica na raiz da empresa. O Word original de Gabriela e dados da planilha permanecem no diretório privado; não copiar dados operacionais/credenciais para este repositório público.
 
 Fontes anteriores substituídas no PRD, Design System e Roadmap permanecem no histórico Git. As condições de implementação e liberação do MVP estão na SRS e no Roadmap.
+
+
+## Estado consolidado ·03/12/2026
+
+Começar pelo [fechamento da sessão e decisões vigentes](CABECALHO-E-FECHAMENTO-0312.md) para interpretar os contratos históricos de28/29nov. Os contratos específicos e os registros originais permanecem preservados; este índice distingue implementação/publicação de aceite e aponta as dependências para retomada.

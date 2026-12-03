@@ -19,13 +19,6 @@
   font-size: 20px;
   font-weight: 700;
 }
-.store-masthead header .page-width {
-  min-height: 96px;
-  padding-top: 8px;
-}
-.store-masthead header img {
-  width: 160px;
-}
 .store-masthead .home-search {
   background: #ffffff0f;
   border: 1px solid #ffffff12;
@@ -453,18 +446,6 @@
   color: var(--pd-color-muted);
   cursor: not-allowed;
 }
-.page-toolbar {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 8px 16px;
-  color: var(--pd-color-ink);
-  background: var(--pd-color-surface);
-  width: 100%;
-  margin: 0;
-}
 .page-toolbar h1 {
   font: 700 var(--pd-page-title-size)/1.2 var(--pd-font-body);
   text-align: center;
@@ -491,14 +472,6 @@
 .catalog-edit-overlay:focus-visible {
   outline: 2px solid var(--pd-color-brand);
   outline-offset: 2px;
-}
-.admin-page > .page-toolbar {
-  max-width: 1400px;
-  margin-inline: auto;
-}
-.checkout-page .page-toolbar {
-  padding-inline: 0;
-  margin-bottom: 16px;
 }
 .checkout-page {
   background: var(--pd-color-surface);
@@ -842,10 +815,6 @@
   .mvp-product-detail .detail-card-copy h1 {
     font-size: 18px;
   }
-  .mvp-product-detail .page-toolbar {
-    min-height: 52px;
-    padding-block: 4px;
-  }
 }
 @media (max-width: 359px) {
   .mvp-product-detail .detail-content {
@@ -1012,12 +981,6 @@ body {
   height: auto;
   min-height: 100svh;
   padding-bottom: max(24px, env(safe-area-inset-bottom));
-}
-.mvp-product-detail > .page-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  padding-top: max(8px, env(safe-area-inset-top));
 }
 .mvp-product-detail .detail-sticky {
   position: static;
@@ -1238,12 +1201,6 @@ body {
 .checkout-page .checkout-fields {
   display: grid;
   gap: 16px;
-}
-.checkout-page .page-toolbar {
-  position: relative;
-  margin-bottom: 16px;
-  padding-block: max(8px, env(safe-area-inset-top)) 8px;
-  min-height: 64px;
 }
 .checkout-page[data-phase="bag"]::after {
   display: none;
@@ -1571,13 +1528,6 @@ body {
 }
 
 /* 28/11: simplified direct purchase; product header scrolls with the page. */
-.mvp-product-detail > .page-toolbar {
-  position: static;
-  top: auto;
-  min-height: 52px;
-  padding: 4px 16px;
-  padding-top: max(4px, env(safe-area-inset-top));
-}
 .mvp-product-detail .product-card[data-variant="detail"] {
   padding: 8px 24px 12px;
 }

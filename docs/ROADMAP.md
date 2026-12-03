@@ -51,3 +51,8 @@ Precificação completa, ingredientes/sub-receitas, agenda e produção avançad
 ## 5. Regra de retomada
 
 Ler Contexto Geral vigente e o fechamento da empresa. Abrir nova entrada no Daily Log, manter IDs retomados e conferir a versão remota/local antes de editar. Usar somente frames e requisitos aprovados no lote; registrar perguntas abertas, sem preencher o parecer da liderança. A versão anterior deste roadmap permanece no histórico do GitHub.
+
+
+## Retomada após o fechamento ·03/12/2026
+
+Cabeçalho comum é o último ajuste deste lote. [Estado vigente e pendências](CABECALHO-E-FECHAMENTO-0312.md). Erick testa e envia novo comando antes de iniciar limpeza/reorganização do repositório. Integrações e validações comerciais/físicas anteriores mantêm seus estados; este fechamento não ativa módulos avançados nem declara os aceites pendentes concluídos.

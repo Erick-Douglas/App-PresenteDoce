@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-03 · Cabeçalho compartilhado e fechamento
+
+- TopHeader único para vitrine, páginas internas, Login e gestão; geometria centralizada no design system.
+- Laterais/topo/base8px, linha48px e controles44px; safe-area aplicada uma vez e rolagem normal.
+- Sacola/checkout com a mesma largura de cabeçalho das outras páginas, independente dos cards.
+- Retiradas exceções locais de geometria; conteúdo, ações e compra parcial preservados.
+- 60 medições em quatro larguras, regressões de compra e76 testes Node/SQL; revisão/publicação registradas no Daily Log.
+- Histórico recente consolidado em [Cabeçalho e fechamento](docs/CABECALHO-E-FECHAMENTO-0312.md). Limpeza do repositório aguarda novo comando.
+
 ## 2026-11-29 · Sacola seletiva e refinamentos da vitrine
 
 - Vitrine sem busca e scrollbar de categorias; catálogo mais acima.
