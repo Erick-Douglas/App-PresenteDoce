@@ -396,7 +396,6 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
         <ProductCard variant="detail">
           <div className="detail-hero">
             <PageHeader
-              title="Detalhes"
               onBack={() => {
                 if (!confirmed) onBack();
               }}

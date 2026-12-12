@@ -4,7 +4,7 @@ Histórico consolidado do piloto até12/12/2026. Mudanças de uma data substitue
 
 ## 2026-12-12 · Detalhes do produto
 
-- Foto ocupa o topo e as laterais; cabeçalho compartilhado sobreposto com contraste, área segura e controles de44px. Borda inferior e início do conteúdo mantidos na posição anterior; edição contextual abaixo da navegação.
+- Área da foto ocupa o topo e as laterais, preserva a imagem completa sem recorte/distorção e arredonda os cantos inferiores; cabeçalho compartilhado sobreposto sem título central, botões com vidro suave, área segura e controles de44px. Borda inferior e início do conteúdo mantidos na posição anterior; edição contextual abaixo da navegação.
 - Descrição com altura automática, padding preservado, quebras de linha e palavras longas completas; removida a rolagem interna.
 - Teste de layout em320/393/430/768/1440 e tela baixa, textos longos/curtos, botões e Live Mode. TypeScript limitado às fontes ativas para não incluir arquivos privados locais no check.
 - Versão, evidências e publicação no Daily Log do negócio.

@@ -6,7 +6,7 @@ export function PageHeader({
   onMenu,
   backLabel = "Voltar",
 }: {
-  title: string;
+  title?: string;
   onBack: () => void;
   onMenu?: () => void;
   backLabel?: string;
@@ -24,7 +24,7 @@ export function PageHeader({
           <ArrowLeft size={24} aria-hidden="true" />
         </button>
       }
-      center={<h1 tabIndex={-1}>{title}</h1>}
+      center={title ? <h1 tabIndex={-1}>{title}</h1> : null}
       right={
         onMenu ? (
           <button

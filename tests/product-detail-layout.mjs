@@ -118,6 +118,9 @@ try {
         assert.equal(metric.image.x,0); assert.equal(metric.image.y,0); assert.equal(metric.image.width,width);
         assert.equal(metric.overflow,false); assert.ok(metric.scrollHeight<=metric.clientHeight+1,'Description clipped');
         assert.equal(metric.whiteSpace,'pre-wrap');
+        assert.equal(await p.locator('.detail-card-media img').evaluate(el=>getComputedStyle(el).objectFit),'contain');
+        assert.equal(await p.locator('.detail-card-media').evaluate(el=>getComputedStyle(el).borderBottomLeftRadius),'18px');
+        assert.equal(await p.locator('.detail-hero .top-header-center').textContent(),'');
         for (const label of ['Voltar','Abrir menu']) {
           const button=p.getByRole('button',{name:label,exact:true});
           assert.ok(await button.evaluate(el=>{const r=el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'Header button covered');
