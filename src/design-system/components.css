@@ -3296,46 +3296,25 @@ body {
   overflow: visible;
 }
 .detail-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
   width: 100%;
 }
-.detail-hero > .app-top-header {
-  grid-area: 1 / 1;
-  align-self: start;
-  z-index: 1;
-  background: transparent;
-}
 .detail-hero .page-toolbar-action {
-  color: white;
+  color: var(--pd-color-ink);
   background: transparent;
   border: none;
   box-shadow: none;
 }
-.detail-hero .page-toolbar-action > svg {
-  filter: drop-shadow(0 1px 2px #000b) drop-shadow(0 0 1px #0009);
-}
-.detail-hero .page-toolbar-action:focus-visible { outline-color: white; }
-.detail-hero .catalog-edit-overlay { top: auto; bottom: 8px; }
 .mvp-product-detail .detail-card-media {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 320px;
-  border-radius: 0 0 18px 18px;
-  isolation: isolate;
+  width: min(304px, calc(100% - 32px));
+  height: auto;
+  aspect-ratio: 304 / 260;
+  margin-inline: auto;
+  border-radius: 18px;
 }
-.detail-photo-backdrop {
+.mvp-product-detail .detail-card-media > img {
   position: absolute;
-  inset: -36px;
-  z-index: -1;
-  pointer-events: none;
-  background: center / cover no-repeat;
-  filter: blur(18px);
-  opacity: 0.78;
-}
-.detail-hero .detail-card-media > img {
-  object-fit: contain;
-  border-radius: inherit;
+  inset: 0;
+  object-fit: cover;
 }
 .mvp-product-detail .detail-card-copy {
   width: min(280px, calc(100vw - 64px));

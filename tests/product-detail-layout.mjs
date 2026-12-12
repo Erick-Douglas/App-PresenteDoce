@@ -112,15 +112,15 @@ try {
       results.push({width,height,id,...metric});
       if (!baseline) {
         const photo = await p.locator('.detail-card-media img').boundingBox();
-        assert.equal(photo.width,width);
-        assert.equal(photo.y,0);
-        assert.ok(Math.abs(metric.copy.y-photo.height)<1);
-        assert.equal(metric.image.x,0); assert.equal(metric.image.y,0); assert.equal(metric.image.width,width);
+        assert.equal(photo.width, Math.min(304, width - 32));
+        assert.equal(photo.y, 64);
+        assert.equal(photo.x, (width - photo.width) / 2);
+        assert.ok(Math.abs(metric.copy.y - photo.y - photo.height) < 1);
         assert.equal(metric.overflow,false); assert.ok(metric.scrollHeight<=metric.clientHeight+1,'Description clipped');
         assert.equal(metric.whiteSpace,'pre-wrap');
-        assert.equal(await p.locator('.detail-card-media img').evaluate(el=>getComputedStyle(el).objectFit),'contain');
+        assert.equal(await p.locator('.detail-card-media img').evaluate(el=>getComputedStyle(el).objectFit),'cover');
         assert.equal(await p.locator('.detail-card-media').evaluate(el=>getComputedStyle(el).borderBottomLeftRadius),'18px');
-        assert.ok(await p.locator('.detail-card-media img').evaluate(el=>getComputedStyle(el).borderBottomLeftRadius==='18px' && el.clientHeight===320 && getComputedStyle(el.previousElementSibling).filter.includes('blur(') && getComputedStyle(el.previousElementSibling).backgroundImage.includes(el.src)),'Photo corners or aspect ratio incorrect');
+        assert.equal(await p.locator('.detail-photo-backdrop').count(), 0);
         assert.equal(await p.locator('.detail-hero .top-header-center').textContent(),'');
         for (const label of ['Voltar','Abrir menu']) {
           const button=p.getByRole('button',{name:label,exact:true});
