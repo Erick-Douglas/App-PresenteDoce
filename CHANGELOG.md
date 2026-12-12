@@ -4,7 +4,7 @@ Histórico consolidado do piloto até12/12/2026. Mudanças de uma data substitue
 
 ## 2026-12-12 · Detalhes do produto
 
-- A foto ocupa toda a largura e cresce em altura conforme a proporção original. Voltar e Menu aparecem sobre a foto, sem fundo nem borda. Os cantos inferiores mantêm o raio de 18px.
+- A área de 320px exibe a foto inteira sobre um fundo desfocado da mesma imagem, com cantos inferiores de 18px. Voltar e Menu aparecem sobre a foto, sem fundo nem borda. Os cantos inferiores mantêm o raio de 18px.
 - Descrição com altura automática, padding preservado, quebras de linha e palavras longas completas; removida a rolagem interna.
 - Teste de layout em320/393/430/768/1440 e tela baixa, textos longos/curtos, botões e Live Mode. TypeScript limitado às fontes ativas para não incluir arquivos privados locais no check.
 - Versão, evidências e publicação no Daily Log do negócio.

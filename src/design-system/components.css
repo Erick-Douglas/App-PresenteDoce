@@ -3320,12 +3320,20 @@ body {
 .mvp-product-detail .detail-card-media {
   grid-area: 1 / 1;
   width: 100%;
-  height: auto;
+  height: 320px;
   border-radius: 0 0 18px 18px;
+  isolation: isolate;
+}
+.detail-photo-backdrop {
+  position: absolute;
+  inset: -36px;
+  z-index: -1;
+  pointer-events: none;
+  background: center / cover no-repeat;
+  filter: blur(18px);
+  opacity: 0.78;
 }
 .detail-hero .detail-card-media > img {
-  width: 100%;
-  height: auto;
   object-fit: contain;
   border-radius: inherit;
 }

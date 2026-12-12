@@ -404,6 +404,11 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
               }}
             />
             <div className="detail-card-media">
+              <span
+                aria-hidden="true"
+                className="detail-photo-backdrop"
+                style={{ backgroundImage: "url(" + JSON.stringify(hero) + ")" }}
+              />
               <ProductCardImage
                 src={hero}
                 alt={product.name}
