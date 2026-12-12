@@ -2483,7 +2483,13 @@
 .detail-hero .detail-card-media > img {
   position: absolute;
   inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
+  border-radius: 0 0 18px 18px;
 }
 .detail-card-copy {
   width: 280px;

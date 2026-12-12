@@ -120,6 +120,7 @@ try {
         assert.equal(metric.whiteSpace,'pre-wrap');
         assert.equal(await p.locator('.detail-card-media img').evaluate(el=>getComputedStyle(el).objectFit),'contain');
         assert.equal(await p.locator('.detail-card-media').evaluate(el=>getComputedStyle(el).borderBottomLeftRadius),'18px');
+        assert.ok(await p.locator('.detail-card-media img').evaluate(el=>getComputedStyle(el).borderBottomLeftRadius==='18px' && Math.abs(el.clientWidth/el.clientHeight-el.naturalWidth/el.naturalHeight)<.015),'Photo corners or aspect ratio incorrect');
         assert.equal(await p.locator('.detail-hero .top-header-center').textContent(),'');
         for (const label of ['Voltar','Abrir menu']) {
           const button=p.getByRole('button',{name:label,exact:true});
