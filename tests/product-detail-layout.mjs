@@ -113,7 +113,8 @@ try {
       if (!baseline) {
         const photo = await p.locator('.detail-card-media img').boundingBox();
         assert.equal(photo.width, Math.min(304, width - 32));
-        assert.equal(photo.y, 64);
+        assert.equal(photo.y, 40);
+        assert.ok(Math.abs(metric.copy.y - (64 + photo.width * 260 / 304)) < 1);
         assert.equal(photo.x, (width - photo.width) / 2);
         assert.ok(Math.abs(metric.copy.y - photo.y - photo.height) < 1);
         assert.equal(metric.overflow,false); assert.ok(metric.scrollHeight<=metric.clientHeight+1,'Description clipped');

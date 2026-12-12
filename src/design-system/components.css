@@ -3298,6 +3298,7 @@ body {
 .detail-hero {
   width: 100%;
 }
+.detail-hero .app-top-header { z-index: 1; }
 .detail-hero .page-toolbar-action {
   color: var(--pd-color-ink);
   background: transparent;
@@ -3306,9 +3307,8 @@ body {
 }
 .mvp-product-detail .detail-card-media {
   width: min(304px, calc(100% - 32px));
-  height: auto;
-  aspect-ratio: 304 / 260;
-  margin-inline: auto;
+  height: calc(min(304px, 100vw - 32px) * 260 / 304 + 24px);
+  margin: -24px auto 0;
   border-radius: 18px;
 }
 .mvp-product-detail .detail-card-media > img {
