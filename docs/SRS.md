@@ -24,7 +24,7 @@
 | CAT-02 | Selecionar categoria | Mostrar produtos da categoria sem repetir seu título. Em Todos, agrupar com títulos. Ordem vem do catálogo. |
 | CAT-03 | Card de produto | Foto, título, descrição curta, preço e + padronizado no topo esquerdo. Sem likes sobre foto, A partir de ou tags de pronta entrega. |
 | CAT-04 | + em produto simples | Adicionar e dar feedback local no controle/sacola; sem exigir personalização inexistente. |
-| CAT-05 | + ou abrir produto com opções | Abrir detalhe com descrição, quantidade no card superior e grupos. Não pedir data/morada no detalhe. Área da foto cobre topo/laterais sem mover sua borda inferior; imagem completa sem recorte/distorção, cantos inferiores arredondados; Voltar/Menu sobrepostos e operacionais. Descrição cresce com o texto e preserva quebras, sem corte. |
+| CAT-05 | + ou abrir produto com opções | Abrir detalhe com descrição, quantidade no card superior e grupos. Não pedir data/morada no detalhe. Foto ocupa a largura disponível com altura proporcional; imagem completa sem recorte/distorção, cantos inferiores arredondados; Voltar/Menu sobrepostos e operacionais. Descrição cresce com o texto e preserva quebras, sem corte. |
 | OPT-01 | Entrar nos grupos | Mostrar título e opções em cards por etapas; Avançar respeita mínimos/máximos e obrigatoriedade. |
 | OPT-02 | Grupo base | Exatamente um grupo obrigatório, uma escolha; primeira opção pré-selecionada. Selecionar tamanho substitui o preço-base e não o soma outra vez. |
 | OPT-03 | Grupo extra | Somar escolhas com valor, aceitar zero, impedir seleção além do máximo e avançar somente se válido. Sem prefixo +, Incluído ou Estimado nos valores. |

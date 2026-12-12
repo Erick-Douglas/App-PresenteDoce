@@ -2480,17 +2480,7 @@
 .detail-card-media img {
   object-fit: cover;
 }
-.detail-hero .detail-card-media > img {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  border-radius: 0 0 18px 18px;
-}
+
 .detail-card-copy {
   width: 280px;
   max-width: 100%;
@@ -3305,42 +3295,39 @@ body {
   max-width: none;
   overflow: visible;
 }
-/* The header shares the photo grid. Its natural safe-area height and the old
-   8px top inset are absorbed by the photo, keeping its lower edge unchanged. */
 .detail-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto calc(min(280px, 100vw - 64px) * 250 / 280 + 8px);
   width: 100%;
-  min-width: 0;
 }
 .detail-hero > .app-top-header {
   grid-area: 1 / 1;
+  align-self: start;
   z-index: 1;
-  color: #fff;
-  background: linear-gradient(#0004, transparent);
-  text-shadow: 0 1px 3px #000b;
+  background: transparent;
 }
 .detail-hero .page-toolbar-action {
-  color: #fff;
-  background: #18120e2e;
-  border: 1px solid #ffffff26;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  color: white;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
+.detail-hero .page-toolbar-action > svg {
+  filter: drop-shadow(0 1px 2px #000b) drop-shadow(0 0 1px #0009);
+}
+.detail-hero .page-toolbar-action:focus-visible { outline-color: white; }
 .detail-hero .catalog-edit-overlay { top: auto; bottom: 8px; }
-.detail-hero .page-toolbar-action > svg { filter: drop-shadow(0 1px 2px #0008); }
-.detail-hero .page-toolbar-action:hover { background: #18120e45; }
-.detail-hero .page-toolbar-action:focus-visible { outline-color: #fff; }
 .mvp-product-detail .detail-card-media {
-  grid-area: 1 / 1 / 3 / 2;
+  grid-area: 1 / 1;
   width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  max-height: none;
-  min-height: 0;
+  height: auto;
   border-radius: 0 0 18px 18px;
-  background: var(--pd-color-subtle);
+}
+.detail-hero .detail-card-media > img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: inherit;
 }
 .mvp-product-detail .detail-card-copy {
   width: min(280px, calc(100vw - 64px));

@@ -111,10 +111,10 @@ try {
       });
       results.push({width,height,id,...metric});
       if (!baseline) {
-        const expectedBottom = 64 + 8 + Math.min(280,width-64)*250/280;
-        const before={image:{bottom:expectedBottom},copy:{y:expectedBottom}};
-        assert.ok(Math.abs(metric.image.bottom-before.image.bottom)<1,JSON.stringify({width,height,id,before,after:metric}));
-        assert.ok(Math.abs(metric.copy.y-before.copy.y)<1,'Content moved');
+        const photo = await p.locator('.detail-card-media img').boundingBox();
+        assert.equal(photo.width,width);
+        assert.equal(photo.y,0);
+        assert.ok(Math.abs(metric.copy.y-photo.height)<1);
         assert.equal(metric.image.x,0); assert.equal(metric.image.y,0); assert.equal(metric.image.width,width);
         assert.equal(metric.overflow,false); assert.ok(metric.scrollHeight<=metric.clientHeight+1,'Description clipped');
         assert.equal(metric.whiteSpace,'pre-wrap');
@@ -124,6 +124,10 @@ try {
         assert.equal(await p.locator('.detail-hero .top-header-center').textContent(),'');
         for (const label of ['Voltar','Abrir menu']) {
           const button=p.getByRole('button',{name:label,exact:true});
+          assert.ok(await button.evaluate(el => {
+            const css = getComputedStyle(el);
+            return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.borderWidth === '0px';
+          }));
           assert.ok(await button.evaluate(el=>{const r=el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'Header button covered');
         }
         if(width===393 && height===844) {
