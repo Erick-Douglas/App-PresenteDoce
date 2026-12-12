@@ -1,6 +1,13 @@
 # Changelog
 
-Histórico consolidado do piloto até03/12/2026. Mudanças de uma data substituem decisões anteriores da mesma matéria; [PRD](docs/PRD.md), [SRS](docs/SRS.md), [arquitetura](docs/ARCHITECTURE.md) e [Design System](docs/DESIGN_SYSTEM.md) descrevem o estado vigente. Execução/publicação e aceite visual/operacional são registros distintos no Daily Log da empresa.
+Histórico consolidado do piloto até12/12/2026. Mudanças de uma data substituem decisões anteriores da mesma matéria; [PRD](docs/PRD.md), [SRS](docs/SRS.md), [arquitetura](docs/ARCHITECTURE.md) e [Design System](docs/DESIGN_SYSTEM.md) descrevem o estado vigente. Execução/publicação e aceite visual/operacional são registros distintos no Daily Log da empresa.
+
+## 2026-12-12 · Detalhes do produto
+
+- Foto ocupa o topo e as laterais; cabeçalho compartilhado sobreposto com contraste, área segura e controles de44px. Borda inferior e início do conteúdo mantidos na posição anterior; edição contextual abaixo da navegação.
+- Descrição com altura automática, padding preservado, quebras de linha e palavras longas completas; removida a rolagem interna.
+- Teste de layout em320/393/430/768/1440 e tela baixa, textos longos/curtos, botões e Live Mode. TypeScript limitado às fontes ativas para não incluir arquivos privados locais no check.
+- Versão, evidências e publicação no Daily Log do negócio.
 
 ## 2026-12-03 · Limpeza e estrutura do piloto
 

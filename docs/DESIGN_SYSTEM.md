@@ -1,6 +1,6 @@
 # Design System · Aplicativo
 
-**Vigente em03/12/2026.** A limpeza consolida os estilos e regras existentes, sem criar um novo desenho. [PRD](PRD.md) · [SRS](SRS.md) · [Arquitetura](ARCHITECTURE.md) · [Changelog](../CHANGELOG.md)
+**Vigente em12/12/2026.** Detalhes do produto seguem o ajuste pontual aprovado por Erick; as restantes telas preservam o padrão consolidado. [PRD](PRD.md) · [SRS](SRS.md) · [Arquitetura](ARCHITECTURE.md) · [Changelog](../CHANGELOG.md)
 
 ## Identidade e fontes
 
@@ -35,13 +35,13 @@ TopHeader é a base de Header na Home, PageHeader nas internas e AdminPage na ge
 
 Laterais/topo/base8px, linha48px, controles44×44px; altura64px mais safe-area superior aplicada uma vez. Laterais respeitam recortes do aparelho. Medir a superfície disponível: viewport público, conteúdo após sidebar no desktop administrativo e diálogo no Login centralizado. Cabeçalho da sacola/checkout não fica limitado à largura dos cards. Título longo usa reticências sem perder nome acessível.
 
-Rolagem normal, sem sticky. Não tingir artificialmente a barra de hora/Wi-Fi. Navegador e sistema controlam suas barras/gestos; PWA instalada e app Capacitor têm contextos próprios. Não prometer imersão nativa por abrir um link.
+No detalhe, o mesmo cabeçalho sobrepõe a foto, com ícones brancos em vidro escuro e contraste no título. Mantém geometria/área segura e rola junto à página; não duplica navegação. Rolagem normal, sem sticky. Não tingir artificialmente a barra de hora/Wi-Fi. Navegador e sistema controlam suas barras/gestos; PWA instalada e app Capacitor têm contextos próprios. Não prometer imersão nativa por abrir um link.
 
 ## Catálogo, detalhe e sacola
 
 - Produto usa ProductCard/CatalogCard e variantes comuns para visitante/Live Mode. Foto livre de likes; + padrão no canto superior esquerdo e edição contextual à direita. Categoria tem edição maior e área de toque suficiente. Preço legível, sem A partir de ou disponibilidade de pronta entrega no recorte ativo.
 - Home começa em Todos, categorias horizontais sem scrollbar e sem busca. Categoria escolhida não repete título acima dos produtos; Todos agrupa por título.
-- Ficha tem card superior com foto/quantidade, descrição uniforme104px e tópicos em etapas. Foto280×250px no tamanho de referência, com contenção responsiva. Sem observações genéricas, Incluído, Estimado ou bloco Feito para si. Detalhes opcionais pertencem ao card de referências habilitado.
+- Ficha tem foto de ponta a ponta até o topo, cabeçalho sobreposto e quantidade no card superior. A borda inferior da foto mantém a posição anterior: a linha natural do cabeçalho e o antigo recuo de8px são absorvidos pela imagem, sem deslocar título/preço. A descrição usa altura automática, texto completo, quebras de linha preservadas e padding12px, sem rolagem interna nem corte. Tópicos continuam em etapas. Sem observações genéricas, Incluído, Estimado ou bloco Feito para si. Detalhes opcionais pertencem ao card de referências habilitado.
 - Tópicos: título8px do topo/lateral internos; lista8px após título; opções4px entre si; Avançar8px após última opção. Círculos de escolha coerentes, sem prefixo + antes dos preços. Grupo base define preço, extras acrescentam; texto obrigatório/limites não vira ruído visual além do necessário para validar.
 - Check de confirmação aparece antes de voltar à origem; feedback não cobre a sacola. Sacola expandida após adicionar e compacta depois de interação, inferior direita, ícone dourado e quantidade.
 - Linhas da sacola/checkout compartilham frame, padding8px junto às divisórias, topo dos textos/ações alinhado à foto e controles inferiores na base dela. Valor sob título é total por quantidade; lápis/lixeira no topo direito. Selecionar todos e estado parcial são visíveis; rodapé da sacola é fixo com área segura e espaço para o conteúdo.

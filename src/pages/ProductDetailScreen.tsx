@@ -392,39 +392,41 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       className="mvp-product-detail bg-subtle"
       data-confirmed={confirmed}
     >
-      <PageHeader
-        title="Detalhes"
-        onBack={() => {
-          if (!confirmed) onBack();
-        }}
-        onMenu={() => {
-          if (!confirmed) onOpenMenu();
-        }}
-      />
       <div className="detail-sticky">
         <ProductCard variant="detail">
-          <div className="detail-card-media">
-            <ProductCardImage
-              src={hero}
-              alt={product.name}
-              lazy={false}
-              transition="product-feature"
+          <div className="detail-hero">
+            <PageHeader
+              title="Detalhes"
+              onBack={() => {
+                if (!confirmed) onBack();
+              }}
+              onMenu={() => {
+                if (!confirmed) onOpenMenu();
+              }}
             />
-            {onEditProduct && (
-              <>
-                <span
-                  className="product-publication"
-                  data-published={product.published !== false}
-                >
-                  {product.published === false ? "Rascunho" : "Publicado"}
-                </span>
-                <ProductEditButton
-                  product={product}
-                  onEdit={onEditProduct}
-                  overlay
-                />
-              </>
-            )}
+            <div className="detail-card-media">
+              <ProductCardImage
+                src={hero}
+                alt={product.name}
+                lazy={false}
+                transition="product-feature"
+              />
+              {onEditProduct && (
+                <>
+                  <span
+                    className="product-publication"
+                    data-published={product.published !== false}
+                  >
+                    {product.published === false ? "Rascunho" : "Publicado"}
+                  </span>
+                  <ProductEditButton
+                    product={product}
+                    onEdit={onEditProduct}
+                    overlay
+                  />
+                </>
+              )}
+            </div>
           </div>
           <div className="detail-card-copy">
             <h1 className="type-module">{product.name}</h1>
@@ -472,7 +474,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       <div className="detail-content">
         <section className="detail-description">
           <h2 className="type-section">Descrição</h2>
-          <p tabIndex={0} aria-label="Descrição do produto">
+          <p aria-label="Descrição do produto">
             {product.description}
           </p>
         </section>

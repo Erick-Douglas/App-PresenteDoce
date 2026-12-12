@@ -36,5 +36,13 @@
     "noImplicitAny": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true
-  }
+  },
+  "include": [
+    "src",
+    "api",
+    "server",
+    "scripts",
+    "tests",
+    "vite.config.ts"
+  ]
 }

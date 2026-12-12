@@ -2480,6 +2480,10 @@
 .detail-card-media img {
   object-fit: cover;
 }
+.detail-hero .detail-card-media > img {
+  position: absolute;
+  inset: 0;
+}
 .detail-card-copy {
   width: 280px;
   max-width: 100%;
@@ -3291,15 +3295,43 @@ body {
 .mvp-product-detail .detail-sticky {
   position: static;
   width: 100%;
-  max-width: 760px;
+  max-width: none;
   overflow: visible;
 }
+/* The header shares the photo grid. Its natural safe-area height and the old
+   8px top inset are absorbed by the photo, keeping its lower edge unchanged. */
+.detail-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto calc(min(280px, 100vw - 64px) * 250 / 280 + 8px);
+  width: 100%;
+  min-width: 0;
+}
+.detail-hero > .app-top-header {
+  grid-area: 1 / 1;
+  z-index: 1;
+  color: #fff;
+  background: linear-gradient(#0009, transparent);
+  text-shadow: 0 1px 3px #000b;
+}
+.detail-hero .page-toolbar-action {
+  color: #fff;
+  background: #0006;
+  border: 1px solid #ffffff50;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.detail-hero .catalog-edit-overlay { top: auto; bottom: 8px; }
+.detail-hero .page-toolbar-action:hover { background: #0009; }
+.detail-hero .page-toolbar-action:focus-visible { outline-color: #fff; }
 .mvp-product-detail .detail-card-media {
-  width: min(280px, calc(100vw - 64px));
-  height: auto;
-  aspect-ratio: 280/250;
+  grid-area: 1 / 1 / 3 / 2;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
   max-height: none;
-  border-radius: 18px;
+  min-height: 0;
+  border-radius: 0;
 }
 .mvp-product-detail .detail-card-copy {
   width: min(280px, calc(100vw - 64px));
@@ -3783,7 +3815,7 @@ body {
   padding: 0;
 }
 .mvp-product-detail .product-card[data-variant="detail"] {
-  padding: 8px 24px 12px;
+  padding: 0 0 12px;
 }
 .mvp-product-detail .detail-card-copy {
   gap: 6px;
@@ -3801,18 +3833,14 @@ body {
   font-size: 23px;
 }
 .mvp-product-detail .detail-description p {
-  height: 104px;
-  min-height: 104px;
-  max-height: 104px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
   padding: 12px;
-  overflow-y: auto;
-  overscroll-behavior-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.45;
-}
-.mvp-product-detail .detail-description p:focus-visible {
-  outline: 2px solid var(--pd-color-brand);
-  outline-offset: 2px;
 }
 .floating-cart,
 .with-management .floating-cart {
